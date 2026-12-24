@@ -53,7 +53,7 @@ public class JwtUtil {
             extractClaims(token);
             return true;
         } catch (JwtException e) {
-            System.out.println("❌ Invalid token: " + e.getMessage());
+            System.out.println("❌ Invalid token");
             return false;
         }
     }
@@ -76,7 +76,7 @@ public class JwtUtil {
 
             return true;
         } catch (JwtException e) {
-            System.out.println("❌ Invalid token: " + e.getMessage());
+            System.out.println("❌ Invalid token");
             return false;
         }
     }

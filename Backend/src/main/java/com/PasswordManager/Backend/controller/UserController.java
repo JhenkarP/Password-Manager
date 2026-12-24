@@ -61,11 +61,6 @@ public class UserController {
             refresh.setMaxAge(7 * 24 * 60 * 60);
             response.addCookie(refresh);
 
-            System.out.println("====== LOGIN DEBUG ======");
-            System.out.println("Generated AccessToken: " + token);
-            System.out.println("Generated RefreshToken (HttpOnly Cookie): " + refreshToken);
-            System.out.println("==========================");
-
             return ResponseEntity.ok(new JwtResponse(token, "Bearer", 15));
         } catch (BadCredentialsException ex) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid username or password");
@@ -105,8 +100,6 @@ public class UserController {
         userService.save(user);
 
         String newAccessToken = jwtUtil.generateToken(extractedUsername, user.getRole(), now);
-        System.out.println("✅ New AccessToken Issued: " + newAccessToken);
-
         return ResponseEntity.ok(new JwtResponse(newAccessToken, "Bearer", 15));
     }
 

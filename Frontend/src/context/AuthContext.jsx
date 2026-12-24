@@ -35,13 +35,9 @@ export function AuthProvider({ children }) {
     (async () => {
       try {
         const res = await api.post("/api/user/refresh");
-        const { token, refreshToken } = res.data;
+        const { token } = res.data;
 
         setAuth(token);
-        console.log("🔁 Refreshed AccessToken:", token);
-        if (refreshToken) {
-          console.log("📦 Existing RefreshToken:", refreshToken);
-        }
 
         const role = await fetchRole();
         setUser({ username, role, isAdmin: role === "ROLE_ADMIN" });
@@ -62,14 +58,9 @@ export function AuthProvider({ children }) {
   const login = async (username, password) => {
     try {
       const res = await loginRequest(username, password);
-      const token = res.token;
-      const refreshToken = res.refreshToken;
+      const { token } = res;
 
       setAuth(token);
-      console.log("🔐 AccessToken after login:", token);
-      if (refreshToken) {
-        console.log("📦 Login RefreshToken:", refreshToken);
-      }
 
       localStorage.setItem("loggedInUser", "true");
       localStorage.setItem("username", username);

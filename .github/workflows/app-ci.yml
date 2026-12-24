@@ -40,7 +40,7 @@ jobs:
         run: until pg_isready -h localhost -U admin; do echo "Waiting for Postgres..."; sleep 2; done
       - name: Run Maven Tests
         working-directory: Backend
-        run: mvn -B -q test
+        run: mvn -B -q -Dvault.test.postgres=true test
 
   build-backend:
     runs-on: ubuntu-latest

@@ -113,7 +113,6 @@ public class SecurityConfig {
                 admin.setPassword(bCryptPasswordEncoder().encode("admin123"));
                 admin.setRole("ROLE_ADMIN");
                 userRepository.save(admin);
-                System.out.println("Admin user created: username='admin', password='admin123'");
             }
         };
     }

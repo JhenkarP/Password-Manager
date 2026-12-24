@@ -59,7 +59,7 @@ api.interceptors.response.use(
         originalRequest.headers["Authorization"] = "Bearer " + token;
         return api(originalRequest);
       } catch (err) {
-        console.error("🔁 Refresh token failed:", err?.response?.status, err?.response?.data);
+        console.error("🔁 Refresh token failed:", err?.response?.status);
         processQueue(err, null);
         clearAuth();
         window.location.href = "/login";

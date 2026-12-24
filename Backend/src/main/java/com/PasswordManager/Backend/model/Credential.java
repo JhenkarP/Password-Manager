@@ -1,5 +1,6 @@
 package com.PasswordManager.Backend.model;
 
+import com.PasswordManager.Backend.security.VaultPasswordConverter;
 import com.PasswordManager.Backend.util.PwdStrengthUtil;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -20,6 +21,8 @@ public class Credential extends Audit {
 
     private String serviceName;
     private String username;
+    @Convert(converter = VaultPasswordConverter.class)
+    @Column(columnDefinition = "text")
     private String password;
 
     @Transient

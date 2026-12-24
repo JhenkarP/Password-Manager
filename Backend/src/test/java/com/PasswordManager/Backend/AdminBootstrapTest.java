@@ -3,6 +3,7 @@ package com.PasswordManager.Backend;
 import com.PasswordManager.Backend.model.User;
 import com.PasswordManager.Backend.repository.UserRepository;
 import com.PasswordManager.Backend.security.AdminBootstrap;
+import com.PasswordManager.Backend.security.MfaService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
 import java.util.Optional;
@@ -19,9 +20,10 @@ class AdminBootstrapTest {
 
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(4);
     private final UserRepository users = mock(UserRepository.class);
+    private final MfaService mfa = mock(MfaService.class);
 
     private AdminBootstrap bootstrap(String username, String password, boolean reset) {
-        return new AdminBootstrap(users, encoder, username, password, reset);
+        return new AdminBootstrap(users, encoder, mfa, username, password, reset);
     }
 
     private User user(String name, String role, String rawPassword) {
@@ -69,6 +71,7 @@ class AdminBootstrapTest {
         assertNull(admin.getRefreshToken());
         assertTrue(admin.getTokenIssuedAt() > 1L);
         verify(users).save(admin);
+        verify(mfa).resetAll(admin);
     }
 
     @Test

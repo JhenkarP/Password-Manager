@@ -8,6 +8,7 @@ default administrator and deployment settings are not safe for production.
 
 ## 📌 Features
 - **Accounts**: Registration, JWT-based sign-in and token refresh, sign-out, and username/password changes.
+- **Passkeys (two-step sign-in)**: Add a passkey (fingerprint, face, screen lock or security key) in Settings. Once you have one, signing in needs your password **and** the passkey. One-time recovery codes cover a lost device.
 - **Credential Management**:
   - Add, view, copy, update, and delete saved credentials.
   - Search by service name or username and see saved password strength.
@@ -113,7 +114,16 @@ new password, and `ADMIN_RESET_PASSWORD=true`, then run
 its sessions. **Afterwards remove `ADMIN_PASSWORD` and set
 `ADMIN_RESET_PASSWORD=false`**, otherwise the reset repeats at every start.
 Resetting only works for an existing administrator account, so it can't promote a
-regular user.
+regular user. The reset also removes that administrator's passkeys and recovery
+codes, so it works even if the passkey device is lost.
+
+#### Lost a passkey device?
+
+Sign in with one of your recovery codes on the sign-in screen, then add a new
+passkey and create fresh recovery codes in Settings. If you have no recovery codes
+left, an administrator can remove your passkeys from the Admin page (the shield
+button), after which you can sign in with your password and set up a new passkey.
+Verify the person's identity first: this removes the second step.
 
 #### Forgot a user's password?
 
@@ -176,7 +186,8 @@ Boot outside Docker, set the same names in your environment, plus
 | `JWT_SECRET` | Unique signing secret of at least 32 characters (required). |
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | Creates the administrator on first start. |
 | `ADMIN_RESET_PASSWORD` | `true` for one start to reset that administrator's password. |
-| `SITE_ADDRESS` | Address served over HTTPS. Defaults to `localhost`. |
+| `SITE_ADDRESS` | Host name served over HTTPS, without a port. Defaults to `localhost`. Passkeys are tied to it. |
+| `WEBAUTHN_RP_ID`, `WEBAUTHN_ORIGINS` | Backend only. The passkey site name and the exact browser origins allowed. Compose sets them from `SITE_ADDRESS`. |
 | `COOKIE_SECURE` | Backend only. Defaults to `true`; the development override sets `false`. |
 | `CORS_ALLOWED_ORIGINS` | Backend only. Comma-separated browser origins allowed to call the API. |
 | `LOGIN_RATE_LIMIT_ATTEMPTS`, `LOGIN_RATE_LIMIT_WINDOW_SECONDS` | Backend only. Attempts allowed per client address in the window. Defaults to 20 per 300 seconds. |
@@ -216,8 +227,18 @@ VITE_BACKEND_URL=http://localhost:8080
   active session, so signing in on a second device signs out the first.
 - New passwords must be 12-128 characters, must not contain the username, and
   must be hard to guess. Existing passwords are not rechecked.
-- Before production, limit admin access to metadata and add multi-factor
-  authentication (passkeys are planned next).
+- Passkeys use the WebAuthn standard (Yubico's java-webauthn-server): the server stores
+  only the public key, and every sign-in challenge is single use. A wrong passkey or
+  recovery code counts toward the same account lock as a wrong password, and each
+  second-step attempt window allows only 5 tries. Recovery codes are random 80-bit
+  values stored as hashes, shown once, and each works once. Adding or removing a
+  passkey and creating new recovery codes require your password again.
+- Passkey limits: a passkey is only as safe as the device that holds it. Anyone who has
+  your password and an open session can still remove a passkey after confirming the
+  password. Passkeys are bound to the site name, so changing `SITE_ADDRESS` locks
+  everyone out of their passkeys (recovery codes or an admin reset still work). The
+  pending second-step state is in memory, so a backend restart makes people sign in again.
+- Before production, limit admin access to metadata.
 - Earlier commits in this repository's history contain a retired signing key,
   default credentials, and old local database files. Treat anything that ever
   used them as exposed and rotate it; this update does not rewrite history.

@@ -4,6 +4,8 @@ import com.PasswordManager.Backend.model.User;
 import com.PasswordManager.Backend.model.JwtResponse;
 import com.PasswordManager.Backend.security.LoginAttemptService;
 import com.PasswordManager.Backend.security.LoginRateLimiter;
+import com.PasswordManager.Backend.security.MfaService;
+import com.PasswordManager.Backend.security.SessionIssuer;
 import com.PasswordManager.Backend.service.UserService;
 import com.PasswordManager.Backend.util.JwtUtil;
 import com.PasswordManager.Backend.util.PasswordPolicy;
@@ -16,11 +18,11 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 
-import java.time.Duration;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.security.authentication.*;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -48,8 +50,10 @@ public class UserController {
     private LoginAttemptService loginAttempts;
     @Autowired
     private LoginRateLimiter rateLimiter;
-    @Value("${COOKIE_SECURE:true}")
-    private boolean cookieSecure;
+    @Autowired
+    private SessionIssuer sessionIssuer;
+    @Autowired
+    private MfaService mfaService;
 
     @PostMapping("/login")
     public ResponseEntity<?> login(
@@ -75,23 +79,17 @@ public class UserController {
                     new UsernamePasswordAuthenticationToken(requestedName, loginUser.getPassword()));
 
             UserDetails userDetails = (UserDetails) auth.getPrincipal();
-            String username = userDetails.getUsername();
-            String role = userDetails.getAuthorities().iterator().next().getAuthority();
+            User user = userService.findByUsername(userDetails.getUsername()).orElseThrow();
 
-            User user = userService.findByUsername(username).orElseThrow();
+            // With a passkey registered, the password only proves the first factor.
+            if (mfaService.isEnabled(user)) {
+                return ResponseEntity.ok(Map.of(
+                        "mfaRequired", true,
+                        "mfaToken", mfaService.startLogin(user),
+                        "methods", List.of("passkey", "recovery")));
+            }
 
-            long now = System.currentTimeMillis();
-            user.setTokenIssuedAt(now);
-            String token = jwtUtil.generateToken(username, role, now);
-            String refreshToken = jwtUtil.generateRefreshToken(username);
-
-            user.setRefreshToken(TokenHasher.hash(refreshToken));
-            loginAttempts.resetFailures(user);
-            userService.save(user);
-
-            setRefreshCookie(response, refreshToken, Duration.ofDays(7));
-
-            return ResponseEntity.ok(new JwtResponse(token, "Bearer", 15));
+            return ResponseEntity.ok(sessionIssuer.issue(user, response));
         } catch (BadCredentialsException ex) {
             existing.ifPresent(loginAttempts::recordFailure);
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(INVALID_LOGIN);
@@ -144,7 +142,7 @@ public class UserController {
             userService.save(user);
         });
 
-        setRefreshCookie(response, "", Duration.ZERO);
+        sessionIssuer.clearRefreshCookie(response);
 
         return ResponseEntity.ok("Logged out successfully");
     }
@@ -202,7 +200,7 @@ public class UserController {
         if (!ok) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Current password incorrect");
         }
-        setRefreshCookie(response, "", Duration.ZERO);
+        sessionIssuer.clearRefreshCookie(response);
         return ResponseEntity.ok("Password changed");
     }
 
@@ -218,16 +216,5 @@ public class UserController {
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                 .header(HttpHeaders.RETRY_AFTER, String.valueOf(rateLimiter.secondsUntilAvailable(key)))
                 .body("Too many attempts. Please try again later.");
-    }
-
-    private void setRefreshCookie(HttpServletResponse response, String value, Duration maxAge) {
-        ResponseCookie cookie = ResponseCookie.from(REFRESH_COOKIE, value)
-                .httpOnly(true)
-                .secure(cookieSecure)
-                .sameSite("Strict")
-                .path("/api")
-                .maxAge(maxAge)
-                .build();
-        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
     }
 }

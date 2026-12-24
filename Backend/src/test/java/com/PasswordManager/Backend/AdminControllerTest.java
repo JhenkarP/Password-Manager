@@ -2,6 +2,7 @@ package com.PasswordManager.Backend;
 
 import com.PasswordManager.Backend.controller.AdminController;
 import com.PasswordManager.Backend.model.User;
+import com.PasswordManager.Backend.security.MfaService;
 import com.PasswordManager.Backend.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,6 +26,9 @@ class AdminControllerTest {
 
     @Mock
     private BCryptPasswordEncoder passwordEncoder;
+
+    @Mock
+    private MfaService mfaService;
 
     @InjectMocks
     private AdminController adminController;

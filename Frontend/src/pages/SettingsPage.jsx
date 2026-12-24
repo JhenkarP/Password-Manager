@@ -8,6 +8,7 @@ import { useToast } from "../context/ToastContext";
 import { changeUsername, changePassword } from "../services/userService";
 
 import Sidebar from "../components/layout/Sidebar";
+import PasskeySettings from "../components/settings/PasskeySettings";
 import { ThemeSwitch, NotificationSwitch } from "../components/ui/Switches";
 import InputField from "../components/ui/InputField";
 import PasswordField from "../components/ui/PasswordField";
@@ -226,6 +227,9 @@ export default function SettingsPage() {
             <Button type="submit" disabled={!pwd.current || !pwd.password || !pwd.confirm} className={saveBtnCls}>Save</Button>
           </form>
         </section>
+
+        {/* passkeys */}
+        <PasskeySettings />
 
         {/* notifications */}
         <div className={`mt-8 p-6 rounded-xl shadow-sm max-w-xl space-y-4 ${choose("bg-white","bg-gray-800")}`}>

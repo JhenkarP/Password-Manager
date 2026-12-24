@@ -19,6 +19,8 @@ services:
       ADMIN_RESET_PASSWORD: "${ADMIN_RESET_PASSWORD:-false}"
       COOKIE_SECURE: "true"
       CORS_ALLOWED_ORIGINS: "https://${SITE_ADDRESS:-localhost}"
+      WEBAUTHN_RP_ID: "${SITE_ADDRESS:-localhost}"
+      WEBAUTHN_ORIGINS: "https://${SITE_ADDRESS:-localhost}"
     depends_on:
       db:
         condition: service_healthy

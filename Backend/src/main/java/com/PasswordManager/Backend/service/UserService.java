@@ -8,6 +8,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import com.PasswordManager.Backend.model.User;
 import com.PasswordManager.Backend.repository.UserRepository;
+import com.PasswordManager.Backend.security.MfaService;
 
 import jakarta.transaction.Transactional;
 
@@ -16,10 +17,12 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final BCryptPasswordEncoder passwordEncoder;
+    private final MfaService mfaService;
 
-    public UserService(UserRepository userRepository, BCryptPasswordEncoder passwordEncoder) {
+    public UserService(UserRepository userRepository, BCryptPasswordEncoder passwordEncoder, MfaService mfaService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.mfaService = mfaService;
     }
 
     public User save(User user) {
@@ -45,6 +48,7 @@ public class UserService {
     public void deleteUserById(Long id) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("User not found"));
+        mfaService.resetAll(user);
         userRepository.delete(user);
     }
 

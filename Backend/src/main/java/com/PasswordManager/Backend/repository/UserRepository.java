@@ -16,6 +16,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     List<User> findByRole(String role);
 
+    Optional<User> findByWebauthnUserHandle(String webauthnUserHandle);
+
     @EntityGraph(attributePaths = "credentials")
     Optional<User> findWithCredentialsByUsername(String username);
 }

@@ -23,6 +23,9 @@
     <tomcat.version>10.1.63</tomcat.version>
     <jackson-bom.version>2.21.10</jackson-bom.version>
     <postgresql.version>42.7.15</postgresql.version>
+    <!-- Pulled in by the passkey library; patched releases built against each other. -->
+    <httpclient5.version>5.6.6</httpclient5.version>
+    <httpcore5.version>5.4.4</httpcore5.version>
   </properties>
 
   <dependencies>
@@ -98,6 +101,13 @@
       <groupId>com.nulab-inc</groupId>
       <artifactId>zxcvbn</artifactId>
       <version>1.9.0</version>
+    </dependency>
+
+    <!-- WebAuthn / passkeys -->
+    <dependency>
+      <groupId>com.yubico</groupId>
+      <artifactId>webauthn-server-core</artifactId>
+      <version>2.10.1</version>
     </dependency>
 
     <dependency>

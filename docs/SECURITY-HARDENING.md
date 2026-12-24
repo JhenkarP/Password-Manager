@@ -122,6 +122,48 @@ then applied the safe updates.
 - **Backend container user:** the container still runs as root; running it as a
   non-root user is a worthwhile hardening step.
 
+## Phase 2, Step B: Passkeys as a second sign-in factor
+
+Passkeys (WebAuthn) add a second step after the password. Accounts without a passkey
+sign in exactly as before.
+
+### Changes
+| Area | Change |
+|---|---|
+| Sign-in | If the account has a passkey, the password step returns a short-lived, single-use "second step" token instead of a session. No access token or cookie is issued until the passkey (or a recovery code) is verified. |
+| Library | Yubico's `java-webauthn-server` 2.10.1 (BSD license, no known advisories). The server stores only each passkey's public key, signature counter, name and dates. Its HTTP client libraries (used only to fetch authenticator-vendor metadata, which this app never does) had 4 advisories, so they are pinned to patched releases. |
+| Passkey checks | Challenges are random and single use, the origin and site name are checked, signatures and the signature counter are verified, and a stolen or replayed answer is rejected. |
+| Lockout | A wrong passkey or recovery code counts toward the same 5-strike account lock as a wrong password. Each second-step token allows at most 5 tries and expires after 5 minutes. |
+| Recovery codes | 10 random 80-bit codes per account, stored as SHA-256 hashes, shown once, each usable once. Using one is claimed atomically, so two simultaneous requests cannot both succeed. |
+| Management | Settings has a Passkeys section to add (with a name), list and remove passkeys and to create new recovery codes. Each of those actions asks for the password again. Removing the last passkey turns the second step off and deletes the recovery codes. |
+| Admin | The Admin page shows who has a passkey and offers a button to remove a user's passkeys and recovery codes when they lost every device. It cannot be used on administrator accounts. |
+| Server recovery | `ADMIN_RESET_PASSWORD=true` also removes that administrator's passkeys, so a lost administrator device can be recovered from the server. |
+| Deployment | `WEBAUTHN_RP_ID` and `WEBAUTHN_ORIGINS` are derived from `SITE_ADDRESS` in Compose. The development override allows the Vite address. |
+| Frontend fix | The 401 refresh interceptor no longer fires for sign-in requests, so a wrong password or recovery code shows its message instead of reloading the page. |
+
+### How it was verified
+- 36 backend tests pass, on both the in-memory test database and a real PostgreSQL 15.
+  7 new ones drive the full flow over HTTP with a software
+  authenticator that signs real challenges: enrollment, sign-in, replay rejection,
+  forged-key rejection with lockout, recovery codes (single use, case and dash
+  insensitive), the per-token attempt limit, removing the last passkey, the admin
+  reset, and a user trying to finish another user's registration.
+- A real Chromium browser with a virtual authenticator walked through the actual app:
+  register, sign in, add a passkey and see the recovery codes, sign out, be stopped at
+  the second step after the password, sign in with the passkey, sign in with a recovery
+  code (wrong code rejected, right code accepted, reuse rejected), and the admin
+  removing a user's passkeys.
+- Frontend production build passes. Lint shows no new problems.
+
+### Known limits
+- A passkey is only as safe as its device, and anyone with the password plus an open
+  session can still remove a passkey after re-entering the password.
+- Passkeys are bound to the site name, so changing `SITE_ADDRESS` makes existing
+  passkeys unusable until recovery codes or an admin reset are used.
+- The pending second-step state is kept in memory, so a backend restart makes people
+  sign in again.
+- Not tested: a physical security key or phone, and Safari or Firefox.
+
 ## Remaining work
 
 1. **Spring Boot 4 migration:** needed to clear the last Spring advisories. It is a major
@@ -129,13 +171,11 @@ then applied the safe updates.
 2. **Git history:** earlier commits still contain a retired signing key, default
    credentials, and old local database files. Treat anything that used them as exposed
    and rotate it. Cleaning history means rewriting it and cannot undo past downloads.
-3. **Phase 2, Step B:** passkeys (WebAuthn) as multi-factor authentication, with
-   recovery.
-4. **Phase 3, vault design:** admins limited to metadata, client-side encryption, named
+3. **Phase 3, vault design:** admins limited to metadata, client-side encryption, named
    and shared vaults, auto-lock, audit events that never record secret values, and key
    rotation.
-5. **Phase 4, quality:** security tests in CI, dependency and secret scanning, and
+4. **Phase 4, quality:** security tests in CI, dependency and secret scanning, and
    fixing existing lint errors.
-6. **Known limits today:** server-managed encryption does not protect against a
+5. **Known limits today:** server-managed encryption does not protect against a
    compromised backend, and administrators can still view vault passwords through the
    admin API.

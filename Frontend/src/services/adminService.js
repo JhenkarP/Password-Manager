@@ -10,6 +10,9 @@ export const addUser = (username, password) =>
 export const deleteUserById = (id) =>
   api.delete(`/api/admin/delete-user/${id}`);
 
+export const resetUserPasskeys = (id) =>
+  api.delete(`/api/admin/users/${id}/passkeys`);
+
 export const resetUserPassword = (id, newPassword) =>
   api.patch(`/api/admin/users/${id}/password`, { newPassword });
 

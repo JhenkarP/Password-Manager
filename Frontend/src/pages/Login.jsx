@@ -1,6 +1,6 @@
 // src/pages/Login.jsx
 import { useState } from "react";
-import { Shield, User } from "lucide-react";
+import { Shield, User, KeyRound } from "lucide-react";
 import { useNavigate, Link } from "react-router-dom";
 
 import { useAuth } from "../context/AuthContext";
@@ -11,19 +11,49 @@ import PasswordField from "../components/ui/PasswordField";
 import Button from "../components/ui/Button";
 
 export default function Login() {
-  const { login } = useAuth();
+  const { login, loginWithPasskey, loginWithRecoveryCode } = useAuth();
   const { theme, choose } = useTheme();
   const navigate = useNavigate();
 
   const [form, setForm] = useState({ username: "", password: "" });
   const [stat, setStat] = useState({ loading: false, message: "", error: false });
+  const [mfa, setMfa] = useState(null); // { token, username } once the password is accepted
+  const [recoveryCode, setRecoveryCode] = useState("");
+
+  const finish = (res) => {
+    setStat({ loading: false, message: res.message, error: !res.success });
+    if (res.success) navigate("/dashboard");
+  };
 
   const submit = async (e) => {
     e.preventDefault();
     setStat({ loading: true, message: "", error: false });
-    const res = await login(form.username.trim(), form.password);
-    setStat({ loading: false, message: res.message, error: !res.success });
-    if (res.success) navigate("/dashboard");
+    const username = form.username.trim();
+    const res = await login(username, form.password);
+    if (res.mfaRequired) {
+      setMfa({ token: res.mfaToken, username });
+      setForm({ ...form, password: "" });
+      setStat({ loading: false, message: "", error: false });
+      return;
+    }
+    finish(res);
+  };
+
+  const usePasskey = async () => {
+    setStat({ loading: true, message: "", error: false });
+    finish(await loginWithPasskey(mfa.token, mfa.username));
+  };
+
+  const useRecoveryCode = async (e) => {
+    e.preventDefault();
+    setStat({ loading: true, message: "", error: false });
+    finish(await loginWithRecoveryCode(mfa.token, recoveryCode, mfa.username));
+  };
+
+  const backToPassword = () => {
+    setMfa(null);
+    setRecoveryCode("");
+    setStat({ loading: false, message: "", error: false });
   };
 
   const btnCls = `
@@ -59,27 +89,70 @@ export default function Login() {
           </p>
         </div>
 
-        <form className="space-y-6" onSubmit={submit}>
-          <InputField
-            id="username"
-            label="Username"
-            icon={User}
-            value={form.username}
-            onChange={(v) => setForm({ ...form, username: v })}
-            placeholder="Enter username"
-            autoComplete="username"
-          />
+        {mfa ? (
+          <div className="space-y-5">
+            <p className={`text-center ${choose("text-gray-700", "text-gray-300")}`}>
+              Confirm it&apos;s you, {mfa.username}, with the passkey on this device or a security key.
+            </p>
 
-          <PasswordField
-            id="password"
-            value={form.password}
-            onChange={(v) => setForm({ ...form, password: v })}
-          />
+            <Button type="button" onClick={usePasskey} loading={stat.loading} className={btnCls}>
+              <KeyRound className="w-5 h-5 mr-2" />
+              Use your passkey
+            </Button>
 
-          <Button type="submit" loading={stat.loading} className={btnCls}>
-            Sign In
-          </Button>
-        </form>
+            <form className="space-y-3" onSubmit={useRecoveryCode}>
+              <InputField
+                id="recovery-code"
+                label="Lost your passkey? Use a recovery code"
+                icon={null}
+                value={recoveryCode}
+                onChange={setRecoveryCode}
+                placeholder="XXXX-XXXX-XXXX-XXXX"
+                autoComplete="one-time-code"
+              />
+              <Button
+                type="submit"
+                disabled={!recoveryCode.trim() || stat.loading}
+                className={`w-full py-3 rounded-lg disabled:opacity-50 transition ${choose(
+                  "bg-gray-200 hover:bg-gray-300 text-gray-900",
+                  "bg-gray-700 hover:bg-gray-600 text-gray-100"
+                )}`}
+              >
+                Use recovery code
+              </Button>
+            </form>
+
+            <button
+              type="button"
+              onClick={backToPassword}
+              className="block mx-auto text-sm text-blue-600 hover:underline"
+            >
+              Back to sign in
+            </button>
+          </div>
+        ) : (
+          <form className="space-y-6" onSubmit={submit}>
+            <InputField
+              id="username"
+              label="Username"
+              icon={User}
+              value={form.username}
+              onChange={(v) => setForm({ ...form, username: v })}
+              placeholder="Enter username"
+              autoComplete="username"
+            />
+
+            <PasswordField
+              id="password"
+              value={form.password}
+              onChange={(v) => setForm({ ...form, password: v })}
+            />
+
+            <Button type="submit" loading={stat.loading} className={btnCls}>
+              Sign In
+            </Button>
+          </form>
+        )}
 
         {stat.message && (
           <p

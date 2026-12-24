@@ -22,6 +22,7 @@ public class AdminBootstrap implements CommandLineRunner {
 
     private final UserRepository users;
     private final BCryptPasswordEncoder encoder;
+    private final MfaService mfaService;
     private final String username;
     private final String password;
     private final boolean reset;
@@ -29,11 +30,13 @@ public class AdminBootstrap implements CommandLineRunner {
     public AdminBootstrap(
             UserRepository users,
             BCryptPasswordEncoder encoder,
+            MfaService mfaService,
             @Value("${ADMIN_USERNAME:}") String username,
             @Value("${ADMIN_PASSWORD:}") String password,
             @Value("${ADMIN_RESET_PASSWORD:false}") boolean reset) {
         this.users = users;
         this.encoder = encoder;
+        this.mfaService = mfaService;
         this.username = username.trim();
         this.password = password;
         this.reset = reset;
@@ -89,6 +92,7 @@ public class AdminBootstrap implements CommandLineRunner {
         admin.setFailedLoginAttempts(0);
         admin.setLockedUntil(null);
         users.save(admin);
+        mfaService.resetAll(admin); // recovery from the server also covers a lost passkey
         log.warn("Administrator password was reset and existing sessions were invalidated. "
                 + "Remove ADMIN_PASSWORD and ADMIN_RESET_PASSWORD before the next start.");
     }

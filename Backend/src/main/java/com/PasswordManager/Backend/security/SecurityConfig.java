@@ -76,6 +76,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/user/register", "/api/user/login", "/api/user/refresh")
                         .permitAll()
+                        .requestMatchers("/api/user/login/**").permitAll()
                         // Lets validation and parsing errors reach clients as 400, not as a false 401.
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")

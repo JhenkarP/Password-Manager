@@ -12,7 +12,11 @@ import {
   registerRequest,
   fetchRole,
   logoutRequest,
+  passkeyLoginOptions,
+  passkeyLoginVerify,
+  recoveryLogin,
 } from "../services/userService";
+import { getPasskey, passkeyErrorMessage } from "../services/webauthn";
 
 const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
@@ -55,30 +59,59 @@ export function AuthProvider({ children }) {
     })();
   }, [navigate, location.pathname]);
 
+  const startSession = async (token, username) => {
+    setAuth(token);
+
+    localStorage.setItem("loggedInUser", "true");
+    localStorage.setItem("username", username);
+
+    const role = await fetchRole();
+    setUser({ username, role, isAdmin: role === "ROLE_ADMIN" });
+  };
+
+  const failure = (err, fallback) => ({
+    success: false,
+    message:
+      err.response?.status === 429
+        ? "Too many attempts. Please try again later."
+        : fallback,
+  });
+
   const login = async (username, password) => {
     try {
       const res = await loginRequest(username, password);
-      const { token } = res;
 
-      setAuth(token);
+      // Accounts with a passkey must prove the second factor before a session starts.
+      if (res.mfaRequired) {
+        return { success: false, mfaRequired: true, mfaToken: res.mfaToken, message: "" };
+      }
 
-      localStorage.setItem("loggedInUser", "true");
-      localStorage.setItem("username", username);
-
-      const role = await fetchRole();
-      setUser({ username, role, isAdmin: role === "ROLE_ADMIN" });
-
+      await startSession(res.token, username);
       return { success: true, message: "Logged in successfully" };
     } catch (err) {
-      return {
-        success: false,
-        message:
-          err.response?.status === 401
-            ? "Invalid credentials"
-            : err.response?.status === 429
-              ? "Too many attempts. Please try again later."
-              : "Login failed",
-      };
+      return failure(err, err.response?.status === 401 ? "Invalid credentials" : "Login failed");
+    }
+  };
+
+  const loginWithPasskey = async (mfaToken, username) => {
+    try {
+      const options = await passkeyLoginOptions(mfaToken);
+      const credential = await getPasskey(options);
+      const res = await passkeyLoginVerify(mfaToken, credential);
+      await startSession(res.token, username);
+      return { success: true, message: "Logged in successfully" };
+    } catch (err) {
+      return failure(err, passkeyErrorMessage(err, "Passkey verification failed."));
+    }
+  };
+
+  const loginWithRecoveryCode = async (mfaToken, code, username) => {
+    try {
+      const res = await recoveryLogin(mfaToken, code);
+      await startSession(res.token, username);
+      return { success: true, message: "Logged in successfully" };
+    } catch (err) {
+      return failure(err, passkeyErrorMessage(err, "Recovery code was not accepted."));
     }
   };
 
@@ -109,7 +142,16 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, setUser, loading, login, register, logout }}
+      value={{
+        user,
+        setUser,
+        loading,
+        login,
+        loginWithPasskey,
+        loginWithRecoveryCode,
+        register,
+        logout,
+      }}
     >
       {children}
     </AuthContext.Provider>

@@ -31,7 +31,8 @@ api.interceptors.response.use(
     if (
       error.response?.status === 401 &&
       !originalRequest._retry &&
-      !originalRequest.url.includes("/refresh")
+      !originalRequest.url.includes("/refresh") &&
+      !originalRequest.url.includes("/api/user/login")
     ) {
       originalRequest._retry = true;
 

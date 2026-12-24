@@ -48,6 +48,15 @@ public class User {
     @JsonIgnore
     private Long lockedUntil;
 
+    @Column(name = "webauthn_user_handle", length = 128)
+    @JsonIgnore
+    private String webauthnUserHandle;
+
+    /** Filled in by the admin API only; not stored. */
+    @Transient
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private boolean mfaEnabled;
+
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @JsonManagedReference
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)

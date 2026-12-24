@@ -4,6 +4,7 @@ import {
   Plus,
   Trash2,
   KeyRound,
+  ShieldOff,
   ChevronDown,
   ChevronRight,
   Circle,
@@ -26,6 +27,7 @@ import {
   deleteUserById,
   deleteCredentialFromUser,
   resetUserPassword,
+  resetUserPasskeys,
 } from "../services/adminService";
 
 export default function AdminPage() {
@@ -119,6 +121,14 @@ export default function AdminPage() {
           return copy;
         });
         show("User deleted", 3000, "success");
+      } else if (confirm.type === "passkeys") {
+        await resetUserPasskeys(confirm.userId);
+        setUsers((u) =>
+          u.map((usr) =>
+            usr.id === confirm.userId ? { ...usr, mfaEnabled: false } : usr
+          )
+        );
+        show("Passkeys and recovery codes removed", 3000, "success");
       } else {
         await deleteCredentialFromUser(confirm.userId, confirm.credId);
         setUsers((u) =>
@@ -260,6 +270,22 @@ export default function AdminPage() {
                 </div>
 
                 <div className="flex items-center gap-3">
+                  {u.role !== "ROLE_ADMIN" && u.mfaEnabled && (
+                    <button
+                      aria-label={`Remove passkeys for ${u.username}`}
+                      title="Remove passkeys (for a user who lost their device and recovery codes)"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setConfirm({ type: "passkeys", userId: u.id });
+                      }}
+                      className={choose(
+                        "text-amber-600 hover:bg-amber-50 p-1 rounded",
+                        "text-amber-300 hover:bg-amber-900/20 p-1 rounded"
+                      )}
+                    >
+                      <ShieldOff className="w-4 h-4" />
+                    </button>
+                  )}
                   {u.role !== "ROLE_ADMIN" && (
                     <button
                       aria-label={`Reset password for ${u.username}`}
@@ -373,7 +399,9 @@ export default function AdminPage() {
               >
                 {confirm.type === "user"
                   ? "Delete this user and all their credentials?"
-                  : "Delete this credential?"}
+                  : confirm.type === "passkeys"
+                    ? "Remove this user's passkeys and recovery codes? They will be able to sign in with their password alone."
+                    : "Delete this credential?"}
               </p>
 
               <div className="flex justify-center gap-6">
@@ -391,7 +419,7 @@ export default function AdminPage() {
                   onClick={proceedDel}
                   className="w-auto px-6 py-2 bg-red-600 hover:bg-red-700 text-white font-semibold"
                 >
-                  Delete
+                  {confirm.type === "passkeys" ? "Remove" : "Delete"}
                 </Button>
               </div>
             </div>

@@ -1,0 +1,27 @@
+# Serves the built frontend and proxies /api to the backend over HTTPS.
+# For localhost, Caddy issues a certificate from its own local CA.
+# For a real domain, set SITE_ADDRESS (for example vault.example.com) and Caddy obtains a public certificate.
+{$SITE_ADDRESS:localhost} {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		-Server
+	}
+	# Add this line only for a real domain: HSTS on "localhost" would also pin plain-HTTP dev servers.
+	# header Strict-Transport-Security "max-age=31536000"
+
+	handle /api/* {
+		reverse_proxy {$BACKEND_UPSTREAM:backend:8080}
+	}
+
+	handle {
+		root * {$WEB_ROOT:/srv}
+		try_files {path} /index.html
+		file_server
+	}
+}

@@ -2,7 +2,8 @@
 import axios from "axios";
 
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_BACKEND_URL ?? "http://localhost:8080",
+  // Same-origin by default: the Vite dev proxy and the Caddy reverse proxy both forward /api.
+  baseURL: import.meta.env.VITE_BACKEND_URL ?? "",
   withCredentials: true,
 });
 

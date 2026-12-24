@@ -53,17 +53,33 @@ class AdminControllerTest {
     void testCreateUser() {
         User user = new User();
         user.setUsername("newuser");
-        user.setPassword("password");
+        user.setPassword("q7#Lm9vXz!2pRt8K");
 
-        when(passwordEncoder.encode("password")).thenReturn("hashedpass");
+        when(userService.findByUsername("newuser")).thenReturn(Optional.empty());
+        when(passwordEncoder.encode("q7#Lm9vXz!2pRt8K")).thenReturn("hashedpass");
         when(userService.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        ResponseEntity<User> response = adminController.createUser(user);
-        User createdUser = response.getBody();
+        ResponseEntity<?> response = adminController.createUser(user);
+        User createdUser = (User) response.getBody();
 
         assertNotNull(createdUser);
         assertEquals("hashedpass", createdUser.getPassword());
         assertEquals("ROLE_USER", createdUser.getRole());
+    }
+
+    @Test
+    void testCreateUserRejectsWeakPasswordsAndDuplicates() {
+        User weak = new User();
+        weak.setUsername("newuser");
+        weak.setPassword("password");
+        assertEquals(400, adminController.createUser(weak).getStatusCode().value());
+
+        User duplicate = new User();
+        duplicate.setUsername("taken");
+        duplicate.setPassword("q7#Lm9vXz!2pRt8K");
+        when(userService.findByUsername("taken")).thenReturn(Optional.of(new User()));
+        assertEquals(409, adminController.createUser(duplicate).getStatusCode().value());
+        verify(userService, never()).save(any(User.class));
     }
 
     @Test

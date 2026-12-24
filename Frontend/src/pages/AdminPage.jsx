@@ -3,6 +3,7 @@ import { useEffect, useState, useCallback } from "react";
 import {
   Plus,
   Trash2,
+  KeyRound,
   ChevronDown,
   ChevronRight,
   Circle,
@@ -24,6 +25,7 @@ import {
   addUser as addUserSrv,
   deleteUserById,
   deleteCredentialFromUser,
+  resetUserPassword,
 } from "../services/adminService";
 
 export default function AdminPage() {
@@ -54,6 +56,9 @@ export default function AdminPage() {
   const [newUser, setNewUser] = useState({ username: "", password: "" });
   const [saving, setSaving] = useState(false);
   const [confirm, setConfirm] = useState(null);
+  const [reset, setReset] = useState(null);
+  const [resetPassword, setResetPassword] = useState("");
+  const [resetting, setResetting] = useState(false);
 
   const fetchUsers = useCallback(() => {
     getAllUsers().then((res) => setUsers(res.data));
@@ -61,6 +66,9 @@ export default function AdminPage() {
 
   const toggleUser = (id) =>
     setExpanded((p) => ({ ...p, [id]: !p[id] }));
+
+  const errorText = (err, fallback) =>
+    typeof err?.response?.data === "string" ? err.response.data : fallback;
 
   const addUser = async () => {
     if (!newUser.username || !newUser.password || saving) return;
@@ -73,10 +81,29 @@ export default function AdminPage() {
       setUsers((u) => [...u, data]);
       setNewUser({ username: "", password: "" });
       show("User added", 3000, "success");
-    } catch {
-      show("Failed to add user", 4000, "error");
+    } catch (err) {
+      show(errorText(err, "Failed to add user"), 5000, "error");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const closeReset = () => {
+    setReset(null);
+    setResetPassword("");
+  };
+
+  const submitReset = async () => {
+    if (!reset || !resetPassword || resetting) return;
+    try {
+      setResetting(true);
+      await resetUserPassword(reset.userId, resetPassword);
+      show("Password reset. The user was signed out everywhere.", 4000, "success");
+      closeReset();
+    } catch (err) {
+      show(errorText(err, "Password reset failed"), 5000, "error");
+    } finally {
+      setResetting(false);
     }
   };
 
@@ -235,6 +262,22 @@ export default function AdminPage() {
                 <div className="flex items-center gap-3">
                   {u.role !== "ROLE_ADMIN" && (
                     <button
+                      aria-label={`Reset password for ${u.username}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setReset({ userId: u.id, username: u.username });
+                      }}
+                      className={choose(
+                        "text-indigo-600 hover:bg-indigo-50 p-1 rounded",
+                        "text-indigo-300 hover:bg-indigo-900/20 p-1 rounded"
+                      )}
+                    >
+                      <KeyRound className="w-4 h-4" />
+                    </button>
+                  )}
+                  {u.role !== "ROLE_ADMIN" && (
+                    <button
+                      aria-label={`Delete ${u.username}`}
                       onClick={(e) => {
                         e.stopPropagation();
                         setConfirm({ type: "user", userId: u.id });
@@ -349,6 +392,63 @@ export default function AdminPage() {
                   className="w-auto px-6 py-2 bg-red-600 hover:bg-red-700 text-white font-semibold"
                 >
                   Delete
+                </Button>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* reset-password dialog */}
+      {reset && (
+        <>
+          <div
+            onClick={closeReset}
+            className="fixed inset-0 bg-black/40 backdrop-blur-sm z-40"
+          />
+          <div className="fixed inset-0 z-50 flex items-center justify-center">
+            <div
+              className={choose(
+                "bg-white rounded-xl shadow-lg px-8 py-6 w-[90%] max-w-md space-y-5",
+                "bg-gray-800 rounded-xl shadow-lg px-8 py-6 w-[90%] max-w-md space-y-5"
+              )}
+            >
+              <p
+                className={choose(
+                  "text-lg font-semibold text-gray-800",
+                  "text-lg font-semibold text-gray-100"
+                )}
+              >
+                Reset password for {reset.username}
+              </p>
+              <PasswordField
+                id="reset-password"
+                label="New password"
+                value={resetPassword}
+                onChange={setResetPassword}
+                autoComplete="new-password"
+                placeholder="At least 12 characters"
+              />
+              <p className={choose("text-sm text-gray-500", "text-sm text-gray-400")}>
+                The user is signed out everywhere. Their saved vault entries are not affected.
+              </p>
+              <div className="flex justify-end gap-4">
+                <Button
+                  onClick={closeReset}
+                  className={choose(
+                    "w-auto px-6 py-2 bg-gray-200 hover:bg-gray-300 text-gray-900 font-semibold",
+                    "w-auto px-6 py-2 bg-gray-700 hover:bg-gray-600 text-gray-100 font-semibold"
+                  )}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={submitReset}
+                  disabled={!resetPassword || resetting}
+                  loading={resetting}
+                  className="w-auto px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold"
+                >
+                  Reset
                 </Button>
               </div>
             </div>

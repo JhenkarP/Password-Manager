@@ -18,4 +18,10 @@ public class UserUpdateRequests {
         @NotBlank
         private String newPassword;
     }
+
+    @Data
+    public static class ResetPassword {
+        @NotBlank
+        private String newPassword;
+    }
 }

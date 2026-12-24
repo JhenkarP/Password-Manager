@@ -86,6 +86,8 @@ public class AdminBootstrap implements CommandLineRunner {
         admin.setPassword(encoder.encode(password));
         admin.setRefreshToken(null);
         admin.setTokenIssuedAt(System.currentTimeMillis());
+        admin.setFailedLoginAttempts(0);
+        admin.setLockedUntil(null);
         users.save(admin);
         log.warn("Administrator password was reset and existing sessions were invalidated. "
                 + "Remove ADMIN_PASSWORD and ADMIN_RESET_PASSWORD before the next start.");

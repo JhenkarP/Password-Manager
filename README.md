@@ -80,8 +80,24 @@ database, read the upgrade section below **before** starting the new backend.
    docker compose up --build -d
    docker compose ps
    ```
-3. After the first successful start, **delete `ADMIN_PASSWORD` from `.env`**.
+3. Open **https://localhost**. The first time, your browser warns about the
+   certificate because it comes from a local certificate authority that Caddy
+   creates for you. Either accept the warning for this test site, or trust that
+   authority once (Windows PowerShell, from the project folder):
+
+   ```powershell
+   docker compose cp web:/data/caddy/pki/authorities/local/root.crt caddy-root.crt
+   certutil -addstore -user Root caddy-root.crt
+   ```
+
+   Only trust this certificate on your own machine; it is ignored by Git.
+4. After the first successful start, **delete `ADMIN_PASSWORD` from `.env`**.
    The administrator already exists, and the password is stored only as a hash.
+
+If ports 80 or 443 are already used on your PC, stop the other program first.
+To use a real domain, set `SITE_ADDRESS` to it and point its DNS at your server;
+Caddy then obtains a public certificate. For a real domain also enable the HSTS
+line in `Frontend/Caddyfile`.
 
 Store the three secrets in a password manager or secret manager, separate from
 your database backups. Do not regenerate `VAULT_ENCRYPTION_KEY` for an existing
@@ -99,6 +115,12 @@ its sessions. **Afterwards remove `ADMIN_PASSWORD` and set
 Resetting only works for an existing administrator account, so it can't promote a
 regular user.
 
+#### Forgot a user's password?
+
+Sign in as the administrator, open the Admin page, and use the key button next to
+the user to set a new password. The user is signed out everywhere, any lock on
+the account is cleared, and their saved vault entries are not affected.
+
 #### Upgrade an existing vault
 
 1. Stop all instances of the old backend before migrating. Make and verify a
@@ -115,19 +137,28 @@ regular user.
    enter `\password admin`, and update `.env` to the new value.
 4. The old default administrator account (`admin`) is no longer accepted: the
    backend refuses to start until you reset it using the recovery steps above.
-5. Check that existing entries can still be opened and that the app can save a
+5. Everyone has to sign in once more: refresh tokens are now stored as hashes,
+   so older sessions stop working. The two new lockout columns are added to the
+   `users` table automatically.
+6. Check that existing entries can still be opened and that the app can save a
    new test entry. If you need to revert to the old backend, first restore the
    pre-upgrade database backup. Do not point the old backend at the migrated DB.
 
-The backend will start at **`http://localhost:8080`**.
+### 3️⃣ Frontend development (optional)
 
-### 3️⃣ Frontend Setup
+The Docker stack above already serves the built frontend. To work on the frontend
+with hot reload, publish the backend and database on localhost with the
+development override, then run Vite:
+
 ```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build -d backend db
 cd Frontend
 npm ci
 npm run dev
 ```
-The frontend will start at **`http://localhost:5173`** (Vite default).
+The frontend will start at **`http://localhost:5173`** (Vite default) and proxies
+`/api` to the backend on `http://localhost:8080`. Use the development override
+only on your own machine: it turns off the secure-cookie requirement.
 
 ---
 
@@ -145,8 +176,13 @@ Boot outside Docker, set the same names in your environment, plus
 | `JWT_SECRET` | Unique signing secret of at least 32 characters (required). |
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | Creates the administrator on first start. |
 | `ADMIN_RESET_PASSWORD` | `true` for one start to reset that administrator's password. |
+| `SITE_ADDRESS` | Address served over HTTPS. Defaults to `localhost`. |
+| `COOKIE_SECURE` | Backend only. Defaults to `true`; the development override sets `false`. |
+| `CORS_ALLOWED_ORIGINS` | Backend only. Comma-separated browser origins allowed to call the API. |
+| `LOGIN_RATE_LIMIT_ATTEMPTS`, `LOGIN_RATE_LIMIT_WINDOW_SECONDS` | Backend only. Attempts allowed per client address in the window. Defaults to 20 per 300 seconds. |
 
-**Frontend (`Frontend/.env`, optional)**
+**Frontend (`Frontend/.env`, optional)** — by default the frontend calls the API on
+its own address. Set this only to point it at a different server:
 ```env
 VITE_BACKEND_URL=http://localhost:8080
 ```
@@ -169,8 +205,19 @@ VITE_BACKEND_URL=http://localhost:8080
 - No default administrator or signing key exists. Secrets come from your `.env`,
   which Git ignores. API responses never include password hashes or refresh
   tokens, and registration ignores client-supplied `id`, `role`, and credentials.
-- Before production, limit admin access to metadata, require HTTPS, and add
-  login rate limiting and MFA.
+- Sign-in is protected by HTTPS (through the Caddy proxy), a secure, HttpOnly,
+  SameSite=Strict refresh cookie, a per-address rate limit, and a 15-minute
+  account lock after 5 failed attempts. A locked account answers exactly like a
+  wrong password. Refresh tokens are stored as hashes. Changing or resetting a
+  password signs the user out everywhere.
+- Trade-offs: someone can deliberately lock another person's account by failing
+  sign-ins, until the lock expires or an admin resets the password. Rate-limit
+  counters are in memory and reset when the backend restarts. Each user has one
+  active session, so signing in on a second device signs out the first.
+- New passwords must be 12-128 characters, must not contain the username, and
+  must be hard to guess. Existing passwords are not rechecked.
+- Before production, limit admin access to metadata and add multi-factor
+  authentication (passkeys are planned next).
 - Earlier commits in this repository's history contain a retired signing key,
   default credentials, and old local database files. Treat anything that ever
   used them as exposed and rotate it; this update does not rewrite history.

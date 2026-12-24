@@ -49,13 +49,46 @@ is still a **prototype for test credentials only**; see [Remaining work](#remain
   administrator, and no response or log exposes passwords or tokens.
 - Frontend production build and generator tests pass.
 
+## Phase 2, Step A: Sign-in protection
+
+### Changes
+| Area | Change |
+|---|---|
+| HTTPS | A Caddy reverse proxy (`web` service) serves the built frontend and proxies `/api` over HTTPS on `https://localhost`, with a locally issued certificate. A real domain gets a public certificate automatically. Backend and database ports are no longer published by default. |
+| Cookies | The refresh cookie is `HttpOnly`, `Secure` and `SameSite=Strict`. `COOKIE_SECURE=false` is available for the explicit development override only. |
+| Browser headers | The proxy sets a Content-Security-Policy, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy`. HSTS is left off for `localhost` because it would also pin plain-HTTP dev servers; enable it for a real domain. |
+| Rate limiting | Sign-in and registration are limited per client address (20 per 5 minutes by default) and return `429` with `Retry-After`. Password changes are limited per user. |
+| Account lockout | 5 consecutive failures lock an account for 15 minutes. A locked account answers exactly like a wrong password or an unknown user. Success clears the counter. |
+| Session control | Refresh tokens are stored as SHA-256 hashes. Changing or admin-resetting a password revokes sessions and clears the cookie. Expired or malformed tokens now return `401` instead of a server error. |
+| Password rules | New passwords must be 12-128 characters, must not contain the username, and must reach a "good" strength score. Applies to registration, password change and admin-created users. |
+| Admin reset | Admins can reset a regular user's password from the Admin page. This signs the user out everywhere, clears any lock, and cannot be used on administrator accounts. |
+| Bug fixes | Admin "add user" now rejects duplicates (`409`) instead of failing with a server error. Validation errors reach clients as `400` rather than a false `401`. |
+
+### How it was verified
+- 29 backend tests pass, including HTTP-level tests of the cookie attributes, lockout,
+  rate limiting, expired tokens, password change, and admin reset.
+- The packaged backend was run behind the official Caddy binary using the repository's
+  `Caddyfile`: HTTPS served the site and API, security headers were present, the cookie
+  carried `Secure; HttpOnly; SameSite=Strict`, weak passwords and malformed requests
+  returned `400`, and lockout worked through the proxy.
+- Frontend production build passes and the bundle no longer contains a hardcoded
+  backend address.
+- Not tested here: Docker itself (not installed on the test machine), so the Compose
+  files and the frontend Dockerfile are unverified end to end.
+
+### Known trade-offs
+- Someone can deliberately lock another person's account until the lock expires or an
+  admin resets the password.
+- Rate-limit counters are in memory and reset when the backend restarts.
+- Each user has one active session; signing in on a second device signs out the first.
+
 ## Remaining work
 
 1. **Git history:** earlier commits still contain a retired signing key, default
    credentials, and old local database files. Treat anything that used them as exposed
    and rotate it. Cleaning history means rewriting it and cannot undo past downloads.
-2. **Phase 2, sign-in security:** HTTPS and secure cookies, login rate limiting, session
-   revocation, and MFA or passkeys.
+2. **Phase 2, Step B:** passkeys (WebAuthn) as multi-factor authentication, with
+   recovery.
 3. **Phase 3, vault design:** admins limited to metadata, client-side encryption, named
    and shared vaults, auto-lock, audit events that never record secret values, and key
    rotation.

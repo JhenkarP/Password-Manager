@@ -24,6 +24,7 @@ vault-export*
 *.p12
 *.pfx
 *.jks
+*.crt
 
 # Logs
 *.log

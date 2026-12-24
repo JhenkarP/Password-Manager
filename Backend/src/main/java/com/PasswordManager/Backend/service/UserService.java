@@ -64,8 +64,23 @@ public class UserService {
         if (!passwordEncoder.matches(currentRaw, user.getPassword()))
             return false;
         user.setPassword(passwordEncoder.encode(newRaw));
+        revokeSessions(user);
         userRepository.save(user);
         return true;
+    }
+
+    /** Sets a new password for a regular account, signs it out everywhere, and clears any lock. */
+    public void resetPassword(User user, String newRaw) {
+        user.setPassword(passwordEncoder.encode(newRaw));
+        revokeSessions(user);
+        user.setFailedLoginAttempts(0);
+        user.setLockedUntil(null);
+        userRepository.save(user);
+    }
+
+    private void revokeSessions(User user) {
+        user.setRefreshToken(null);
+        user.setTokenIssuedAt(System.currentTimeMillis());
     }
 
     @Transactional

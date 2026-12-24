@@ -36,7 +36,7 @@ const formats = [
 export default function SettingsPage() {
 
   const { theme, choose }  = useTheme();
-  const { user, setUser }  = useAuth();
+  const { user, setUser, logout } = useAuth();
   const { show, enabled, setEnabled } = useToast();
   const location           = useLocation();
 
@@ -137,8 +137,10 @@ export default function SettingsPage() {
     }
     try {
       await changePassword(pwd.current, pwd.password);
-      setPMsg({ ok:true, text:"Password changed" });
       setPwd({ current:"", password:"", confirm:"" });
+      // The server ends every session on a password change, so sign in again.
+      show("Password changed. Please sign in again.", 5000, "success", true);
+      await logout();
     } catch (err) {
       setPMsg({ ok:false, text: parseError(err, err?.response?.status?.toString()) });
     }

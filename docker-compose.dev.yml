@@ -1,0 +1,11 @@
+# Development override: publishes the backend and database on localhost for `npm run dev`.
+# Use it with:  docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build -d backend db
+services:
+  backend:
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      COOKIE_SECURE: "false"
+  db:
+    ports:
+      - "127.0.0.1:5432:5432"

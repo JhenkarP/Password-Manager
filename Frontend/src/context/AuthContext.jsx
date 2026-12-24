@@ -73,7 +73,11 @@ export function AuthProvider({ children }) {
       return {
         success: false,
         message:
-          err.response?.status === 401 ? "Invalid credentials" : "Login failed",
+          err.response?.status === 401
+            ? "Invalid credentials"
+            : err.response?.status === 429
+              ? "Too many attempts. Please try again later."
+              : "Login failed",
       };
     }
   };

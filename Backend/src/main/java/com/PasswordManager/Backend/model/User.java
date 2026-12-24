@@ -40,6 +40,14 @@ public class User {
     @JsonIgnore
     private Long tokenIssuedAt;
 
+    @Column(name = "failed_login_attempts", nullable = false, columnDefinition = "integer default 0")
+    @JsonIgnore
+    private int failedLoginAttempts;
+
+    @Column(name = "locked_until")
+    @JsonIgnore
+    private Long lockedUntil;
+
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @JsonManagedReference
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)

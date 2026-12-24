@@ -2,6 +2,7 @@
 import { User } from "lucide-react";
 import { useTheme } from "../../context/ThemeContext";
 
+/** Text field with a label and an optional icon. */
 export default function InputField({
   id,
   label,

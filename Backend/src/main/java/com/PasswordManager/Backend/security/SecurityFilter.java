@@ -18,6 +18,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
+/** Signs a request in when it carries a valid, current bearer token. */
 @Order(1)
 public class SecurityFilter extends OncePerRequestFilter {
 
@@ -25,12 +26,14 @@ public class SecurityFilter extends OncePerRequestFilter {
     private final MyUserDetailsService userDetailsService;
     private final UserService userService;
 
+    /** Receives what the filter needs to read tokens and load users. */
     public SecurityFilter(JwtUtil jwtUtil, MyUserDetailsService userDetailsService, @Lazy UserService userService) {
         this.jwtUtil = jwtUtil;
         this.userDetailsService = userDetailsService;
         this.userService = userService;
     }
 
+    /** Reads the bearer token, if any, and continues the request signed in or anonymous. */
     @Override
     protected void doFilterInternal(
             HttpServletRequest request,
@@ -50,6 +53,7 @@ public class SecurityFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
+    /** Signs the request in when the token is valid and newer than the user's last sign-in or password change. */
     private void authenticate(String token, HttpServletRequest request) {
         String username = jwtUtil.extractUsername(token);
 

@@ -27,6 +27,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import java.util.Arrays;
 import java.util.List;
 
+/** Security setup: public and protected URLs, token checking, password hashing, CORS and response headers. */
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
@@ -35,6 +36,7 @@ public class SecurityConfig {
     private final JwtUtil jwtUtil;
     private final UserService userService;
 
+    /** Receives the user lookup, token utility and user service used to build the security setup. */
     public SecurityConfig(
             MyUserDetailsService userDetailsService,
             JwtUtil jwtUtil,
@@ -44,21 +46,25 @@ public class SecurityConfig {
         this.userService = userService;
     }
 
+    /** Creates the filter that turns a valid bearer token into a signed-in user for the request. */
     @Bean
     public SecurityFilter securityFilter() {
         return new SecurityFilter(jwtUtil, userDetailsService, userService);
     }
 
+    /** Provides the BCrypt encoder used to hash and check account passwords. */
     @Bean
     public BCryptPasswordEncoder bCryptPasswordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
+    /** Exposes the authentication manager that checks a username and password at sign-in. */
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
         return config.getAuthenticationManager();
     }
 
+    /** Connects the user lookup and the password encoder so sign-in passwords can be verified. */
     @SuppressWarnings("deprecation")
     @Bean
     public AuthenticationProvider authenticationProvider() {
@@ -68,6 +74,7 @@ public class SecurityConfig {
         return provider;
     }
 
+    /** Defines which URLs are public, which need a sign-in, which are admin only, plus headers and sessions. */
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http
@@ -91,6 +98,7 @@ public class SecurityConfig {
                 .build();
     }
 
+    /** Lists the browser origins allowed to call the API, taken from CORS_ALLOWED_ORIGINS. */
     @Bean
     public CorsConfigurationSource corsConfigurationSource(
             @Value("${CORS_ALLOWED_ORIGINS:http://localhost:5173,https://localhost}") String allowedOrigins) {

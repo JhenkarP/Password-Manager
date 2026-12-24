@@ -10,6 +10,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.ArrayList;
 import java.util.List;
 
+/** A user account: sign-in details, session and lockout state, and the user's saved credentials. */
 @Entity
 @Data
 @NoArgsConstructor

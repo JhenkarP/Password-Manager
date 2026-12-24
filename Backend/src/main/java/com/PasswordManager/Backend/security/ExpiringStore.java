@@ -10,6 +10,7 @@ import java.util.function.LongSupplier;
 /** Short-lived, single-use server-side state keyed by an unguessable random id. */
 public final class ExpiringStore<V> {
 
+    /** A stored value together with the time it expires. */
     private record Entry<V>(V value, long expiresAt) {
     }
 
@@ -19,12 +20,14 @@ public final class ExpiringStore<V> {
     private final int maxEntries;
     private final LongSupplier clock;
 
+    /** Creates a store whose entries expire after the given time and that holds at most maxEntries. */
     public ExpiringStore(long ttlMillis, int maxEntries, LongSupplier clock) {
         this.ttlMillis = ttlMillis;
         this.maxEntries = maxEntries;
         this.clock = clock;
     }
 
+    /** Stores a value and returns the random id that retrieves it. */
     public String put(V value) {
         makeRoom();
         byte[] bytes = new byte[32];
@@ -34,6 +37,7 @@ public final class ExpiringStore<V> {
         return id;
     }
 
+    /** Returns the value without removing it, unless the id is unknown or has expired. */
     public Optional<V> peek(String id) {
         Entry<V> entry = id == null ? null : entries.get(id);
         if (entry == null) {
@@ -53,12 +57,14 @@ public final class ExpiringStore<V> {
         return value;
     }
 
+    /** Discards the value for an id, if present. */
     public void remove(String id) {
         if (id != null) {
             entries.remove(id);
         }
     }
 
+    /** Frees space when the store is full by dropping expired entries, then the oldest one if needed. */
     private void makeRoom() {
         if (entries.size() < maxEntries) {
             return;

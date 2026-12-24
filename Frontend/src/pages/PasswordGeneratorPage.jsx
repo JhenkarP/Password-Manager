@@ -3,6 +3,7 @@ import PasswordGenerator from "../components/credential/PasswordGenerator";
 import Sidebar           from "../components/layout/Sidebar";
 import { useTheme }      from "../context/ThemeContext";
 
+/** Page that hosts the password generator next to the sidebar. */
 export default function PasswordGeneratorPage() {
   const { theme, choose } = useTheme();   // choose helper comes from ThemeContext
 

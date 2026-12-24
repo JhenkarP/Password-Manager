@@ -21,8 +21,10 @@ import InputField from "../ui/InputField";
 import Modal from "../ui/Modal";
 import PasswordField from "../ui/PasswordField";
 
+/** Formats a date for display, or "never" when there is none. */
 const formatDate = (iso) => (iso ? new Date(iso).toLocaleDateString() : "never");
 
+/** Settings section for adding and removing passkeys and for creating recovery codes. */
 export default function PasskeySettings() {
   const { choose } = useTheme();
   const supported = passkeysSupported();
@@ -37,6 +39,7 @@ export default function PasskeySettings() {
   const [codes, setCodes] = useState(null);
   const [copied, setCopied] = useState(false);
 
+  /** Reloads the passkey list and the number of recovery codes left. */
   const refresh = useCallback(async () => {
     try {
       setData(await listPasskeys());
@@ -51,6 +54,7 @@ export default function PasskeySettings() {
     refresh();
   }, [refresh]);
 
+  /** Closes the password dialog and clears what was typed. */
   const closeDialog = () => {
     setDialog(null);
     setPassword("");
@@ -58,6 +62,7 @@ export default function PasskeySettings() {
     setError("");
   };
 
+  /** Carries out the chosen action (add a passkey, remove one, or create recovery codes) after the password is entered. */
   const submit = async (e) => {
     e.preventDefault();
     if (!password || busy) return;
@@ -84,6 +89,7 @@ export default function PasskeySettings() {
     }
   };
 
+  /** Copies all recovery codes to the clipboard. */
   const copyCodes = async () => {
     try {
       await navigator.clipboard.writeText(codes.join("\n"));
@@ -94,6 +100,7 @@ export default function PasskeySettings() {
     }
   };
 
+  /** Saves the recovery codes as a text file. */
   const downloadCodes = () => {
     const blob = new Blob([codes.join("\n") + "\n"], { type: "text/plain" });
     const url = URL.createObjectURL(blob);

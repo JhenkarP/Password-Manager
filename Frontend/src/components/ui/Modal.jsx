@@ -1,6 +1,7 @@
 // ./src/components/ui/Modal.jsx
 import { useState } from "react";
 
+/** Pop-up dialog over a dimmed background. Clicking the background closes it unless that is turned off. */
 export default function Modal({
   isOpen,
   onClose,

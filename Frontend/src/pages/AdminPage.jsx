@@ -30,6 +30,7 @@ import {
   resetUserPasskeys,
 } from "../services/adminService";
 
+/** Admin page: add users, reset passwords and passkeys, delete users, and delete their saved credentials. */
 export default function AdminPage() {
   const { user, loading } = useAuth();  // <-- get loading here
   const { choose } = useTheme();
@@ -44,8 +45,10 @@ export default function AdminPage() {
     { bg: "#22c55e", txt: "#000000" },
     { bg: "#2563eb", txt: "#ffffff" },
   ];
+  /** Keeps a strength score within the valid range, using the middle value for anything unexpected. */
   const clampScore = (s) =>
     Number.isFinite(s) && s >= 0 && s < palette.length ? s : 2;
+  /** Reads the strength score out of a credential's strength details. */
   const getScore = (cred) => {
     const raw =
       cred.pswdStrength?.find((t) => t.startsWith("score:")) ||
@@ -66,12 +69,15 @@ export default function AdminPage() {
     getAllUsers().then((res) => setUsers(res.data));
   }, []);
 
+  /** Opens or closes a user's list of credentials. */
   const toggleUser = (id) =>
     setExpanded((p) => ({ ...p, [id]: !p[id] }));
 
+  /** Uses the server's error text when there is one, otherwise the fallback message. */
   const errorText = (err, fallback) =>
     typeof err?.response?.data === "string" ? err.response.data : fallback;
 
+  /** Creates a user from the form and adds them to the list. */
   const addUser = async () => {
     if (!newUser.username || !newUser.password || saving) return;
     try {
@@ -90,11 +96,13 @@ export default function AdminPage() {
     }
   };
 
+  /** Closes the reset-password dialog and clears what was typed. */
   const closeReset = () => {
     setReset(null);
     setResetPassword("");
   };
 
+  /** Sets the new password for the chosen user. */
   const submitReset = async () => {
     if (!reset || !resetPassword || resetting) return;
     try {
@@ -109,6 +117,7 @@ export default function AdminPage() {
     }
   };
 
+  /** Carries out the confirmed action: delete a user, remove a user's passkeys, or delete a credential. */
   const proceedDel = async () => {
     if (!confirm) return;
     try {

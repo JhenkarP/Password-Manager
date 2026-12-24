@@ -10,6 +10,7 @@ export const api = axios.create({
 let isRefreshing = false;
 let failedQueue = [];
 
+/** Wakes up the callers that were waiting for a token refresh: gives them the new token, or the failure. */
 const processQueue = (error, token = null) => {
   failedQueue.forEach((prom) => {
     if (error) prom.reject(error);
@@ -19,10 +20,12 @@ const processQueue = (error, token = null) => {
 };
 
 api.interceptors.request.use((config) => {
-  // You may keep this if you dynamically want to skip token logic in future
+  // Placeholder for per-request token handling; requests currently pass through unchanged.
   return config;
 });
 
+// When a request fails with 401, get a new access token with the refresh cookie and retry the request once.
+// Requests that arrive during a refresh wait for it. If the refresh fails, the user is sent to the login page.
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
@@ -61,7 +64,7 @@ api.interceptors.response.use(
         originalRequest.headers["Authorization"] = "Bearer " + token;
         return api(originalRequest);
       } catch (err) {
-        console.error("🔁 Refresh token failed:", err?.response?.status);
+        console.error("Refresh token failed:", err?.response?.status);
         processQueue(err, null);
         clearAuth();
         window.location.href = "/login";
@@ -75,6 +78,7 @@ api.interceptors.response.use(
   }
 );
 
+/** Sends the access token with every request, or stops sending one when called with no token. */
 export function setAuth(token = null) {
   if (token) {
     api.defaults.headers.common["Authorization"] = `Bearer ${token}`;
@@ -83,6 +87,7 @@ export function setAuth(token = null) {
   }
 }
 
+/** Stops sending the access token, for example after sign-out. */
 export function clearAuth() {
   delete api.defaults.headers.common["Authorization"];
 }

@@ -32,12 +32,14 @@ import jakarta.validation.Valid;
 @RequestMapping("/api/user/login")
 public class LoginMfaController {
 
+    /** Request body that identifies the pending sign-in. */
     @Data
     public static class PasskeyOptionsRequest {
         @NotBlank
         private String mfaToken;
     }
 
+    /** Request body with the pending sign-in and the browser's signed passkey answer. */
     @Data
     public static class PasskeyVerifyRequest {
         @NotBlank
@@ -46,6 +48,7 @@ public class LoginMfaController {
         private JsonNode credential;
     }
 
+    /** Request body with the pending sign-in and a recovery code. */
     @Data
     public static class RecoveryRequest {
         @NotBlank
@@ -60,6 +63,7 @@ public class LoginMfaController {
     private final LoginRateLimiter rateLimiter;
     private final UserRepository users;
 
+    /** Receives the services this controller uses. */
     public LoginMfaController(
             MfaService mfa,
             SessionIssuer sessions,
@@ -73,6 +77,7 @@ public class LoginMfaController {
         this.users = users;
     }
 
+    /** Returns the challenge the browser must sign with the user's passkey. */
     @PostMapping("/passkey/options")
     public ResponseEntity<?> options(@RequestBody @Valid PasskeyOptionsRequest request, HttpServletRequest http) {
         ResponseEntity<String> limited = limited(http);
@@ -87,6 +92,7 @@ public class LoginMfaController {
         }
     }
 
+    /** Verifies the signed passkey answer and, if it is valid, starts the session. */
     @PostMapping("/passkey/verify")
     public ResponseEntity<?> verify(
             @RequestBody @Valid PasskeyVerifyRequest request,
@@ -100,6 +106,7 @@ public class LoginMfaController {
                 response);
     }
 
+    /** Signs in with a one-time recovery code instead of a passkey. */
     @PostMapping("/recovery")
     public ResponseEntity<?> recovery(
             @RequestBody @Valid RecoveryRequest request, HttpServletRequest http, HttpServletResponse response) {
@@ -110,6 +117,7 @@ public class LoginMfaController {
         return complete(() -> mfa.finishRecoveryLogin(request.getMfaToken(), request.getCode()), response);
     }
 
+    /** Runs the second-factor check. Success starts the session; failure counts toward the account lock. */
     private ResponseEntity<?> complete(
             java.util.function.Supplier<User> verification, HttpServletResponse response) {
         try {
@@ -125,6 +133,7 @@ public class LoginMfaController {
         }
     }
 
+    /** Returns a 429 response when the caller made too many second-step requests, or null when allowed. */
     private ResponseEntity<String> limited(HttpServletRequest http) {
         String key = "mfa:" + http.getRemoteAddr();
         if (rateLimiter.tryAcquire(key)) {

@@ -12,6 +12,7 @@ const palette = [
 
 const label = ["V‑Weak", "Weak", "Fair", "Strong", "V‑Strong"];
 
+/** Ring chart showing what share of passwords fall in each strength level. */
 export default function StrengthRing({ percentages = [0, 0, 0, 0, 0] }) {
   const { choose } = useTheme();
 

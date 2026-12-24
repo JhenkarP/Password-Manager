@@ -12,6 +12,7 @@ import org.springframework.context.annotation.Configuration;
 import com.yubico.webauthn.RelyingParty;
 import com.yubico.webauthn.data.RelyingPartyIdentity;
 
+/** Configures the WebAuthn library with this site's name and allowed browser origins. */
 @Configuration
 public class WebAuthnConfig {
 

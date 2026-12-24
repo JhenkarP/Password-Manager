@@ -14,6 +14,7 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
 
+/** A passkey registered by a user, stored as its public key and usage details. */
 @Entity
 @Table(name = "passkey_credential")
 @Getter

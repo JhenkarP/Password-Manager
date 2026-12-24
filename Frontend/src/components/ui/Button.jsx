@@ -1,3 +1,4 @@
+/** Button that shows "Loading…" and is disabled while its action is running. */
 export default function Button({
   children,
   loading = false,

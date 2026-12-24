@@ -14,6 +14,7 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
 
+/** A one-time code that lets a user sign in after losing their passkey. */
 @Entity
 @Table(name = "recovery_code")
 @Getter

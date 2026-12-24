@@ -7,6 +7,7 @@ public class MfaException extends RuntimeException {
 
     private final String failedUsername;
 
+    /** Creates a failure that does not count toward any account lockout. */
     public MfaException(String message) {
         this(message, null);
     }
@@ -17,6 +18,7 @@ public class MfaException extends RuntimeException {
         this.failedUsername = failedUsername;
     }
 
+    /** The username whose lockout counter should increase, when this failure should count toward one. */
     public Optional<String> failedUsername() {
         return Optional.ofNullable(failedUsername);
     }

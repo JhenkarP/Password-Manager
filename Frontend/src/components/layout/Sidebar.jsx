@@ -14,6 +14,7 @@ import { useTheme } from "../../context/ThemeContext";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useToast } from "../../context/ToastContext";
 
+/** Side navigation with the app's pages, the admin link for admins, and the signed-in user with a sign-out button. */
 export default function Sidebar({ active, onSelect }) {
   const { user, logout }   = useAuth();
   const { choose }         = useTheme();
@@ -51,6 +52,7 @@ export default function Sidebar({ active, onSelect }) {
             const idleCSS   = choose("text-gray-600 hover:bg-gray-50", "text-gray-300 hover:bg-gray-700");
             const route     = id === "credentials" ? "/dashboard" : `/${id}`;
 
+            /** Shows the welcome message and opens the chosen page unless it is already open. */
             const handleClick = () => {
               show(`Welcome to ${label} page, ${user?.username || "Guest"}`);
               if (location.pathname === route) return;

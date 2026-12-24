@@ -1,6 +1,7 @@
 // src/hooks/useLocalStorage.js
 import { useState, useEffect } from "react";
 
+/** Works like useState, but keeps the value in the browser's local storage so it survives page reloads. */
 export default function useLocalStorage(key, defaultValue) {
   const [value, setValue] = useState(() => {
     try {
@@ -15,7 +16,7 @@ export default function useLocalStorage(key, defaultValue) {
     try {
       localStorage.setItem(key, JSON.stringify(value));
     } catch {
-      /* ignore quota / private‑mode errors */
+      /* ignore storage-full and private-browsing errors */
     }
   }, [key, value]);
 

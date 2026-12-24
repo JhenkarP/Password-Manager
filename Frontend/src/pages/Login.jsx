@@ -10,6 +10,7 @@ import InputField from "../components/ui/InputField";
 import PasswordField from "../components/ui/PasswordField";
 import Button from "../components/ui/Button";
 
+/** Sign-in page: password step, then the passkey or recovery-code step for accounts that use a passkey. */
 export default function Login() {
   const { login, loginWithPasskey, loginWithRecoveryCode } = useAuth();
   const { theme, choose } = useTheme();
@@ -20,11 +21,13 @@ export default function Login() {
   const [mfa, setMfa] = useState(null); // { token, username } once the password is accepted
   const [recoveryCode, setRecoveryCode] = useState("");
 
+  /** Shows the result message and opens the dashboard when sign-in succeeded. */
   const finish = (res) => {
     setStat({ loading: false, message: res.message, error: !res.success });
     if (res.success) navigate("/dashboard");
   };
 
+  /** Submits the password. Signs in, or moves to the second step when a passkey is required. */
   const submit = async (e) => {
     e.preventDefault();
     setStat({ loading: true, message: "", error: false });
@@ -39,17 +42,20 @@ export default function Login() {
     finish(res);
   };
 
+  /** Second step: signs in with the user's passkey. */
   const usePasskey = async () => {
     setStat({ loading: true, message: "", error: false });
     finish(await loginWithPasskey(mfa.token, mfa.username));
   };
 
+  /** Second step for a lost passkey: signs in with a recovery code. */
   const useRecoveryCode = async (e) => {
     e.preventDefault();
     setStat({ loading: true, message: "", error: false });
     finish(await loginWithRecoveryCode(mfa.token, recoveryCode, mfa.username));
   };
 
+  /** Leaves the second step and returns to the username and password form. */
   const backToPassword = () => {
     setMfa(null);
     setRecoveryCode("");

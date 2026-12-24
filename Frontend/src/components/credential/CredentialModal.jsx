@@ -4,6 +4,7 @@ import { useTheme } from "../../context/ThemeContext";
 import Modal from "../ui/Modal";
 import Button from "../ui/Button";
 
+/** Dialog for adding a credential or editing an existing one. */
 export default function CredentialModal({ isOpen, onClose, credential, onSave }) {
   const { choose } = useTheme();
   const [form, setForm] = useState({ serviceName: "", username: "", password: "" });
@@ -22,6 +23,7 @@ export default function CredentialModal({ isOpen, onClose, credential, onSave })
     );
   }, [isOpen, credential]);
 
+  /** Sends the form to the parent to save, showing a loading state meanwhile. */
   const submit = async (e) => {
     e.preventDefault();
     setLoading(true);

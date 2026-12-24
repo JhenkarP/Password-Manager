@@ -8,6 +8,7 @@ const CHARACTER_SETS = {
   symbols: "!@#$%^&*()_+-=[]{}|;:,.<>?",
 };
 
+/** Creates a random password with Web Crypto, containing at least one character of every enabled type. */
 export function generatePassword(length, options) {
   if (!Number.isInteger(length) || length < MIN_PASSWORD_LENGTH || length > MAX_PASSWORD_LENGTH) {
     throw new RangeError("Password length must be between 8 and 64.");

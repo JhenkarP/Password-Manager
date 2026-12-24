@@ -9,6 +9,7 @@ import { ToastProvider } from "./context/ToastContext";
 import AppRoutes from "./routes";
 import RouteTracker from "./components/layout/RouteTracker";
 
+/** Sets up routing and wraps every page in the auth, theme and notification providers. */
 export default function App() {
  
 

@@ -26,6 +26,7 @@ public class SessionIssuer {
     private final LoginAttemptService loginAttempts;
     private final boolean cookieSecure;
 
+    /** Receives what the issuer needs to create tokens and decide whether the cookie is Secure. */
     public SessionIssuer(
             JwtUtil jwtUtil,
             UserService userService,
@@ -37,6 +38,7 @@ public class SessionIssuer {
         this.cookieSecure = cookieSecure;
     }
 
+    /** Issues an access token and sets the refresh cookie, and clears the user's failed-attempt counters. */
     public JwtResponse issue(User user, HttpServletResponse response) {
         long now = System.currentTimeMillis();
         user.setTokenIssuedAt(now);
@@ -51,10 +53,12 @@ public class SessionIssuer {
         return new JwtResponse(token, "Bearer", 15);
     }
 
+    /** Tells the browser to delete the refresh cookie. */
     public void clearRefreshCookie(HttpServletResponse response) {
         setRefreshCookie(response, "", Duration.ZERO);
     }
 
+    /** Writes the refresh cookie: HttpOnly, SameSite=Strict, and Secure unless disabled for local development. */
     private void setRefreshCookie(HttpServletResponse response, String value, Duration maxAge) {
         ResponseCookie cookie = ResponseCookie.from(REFRESH_COOKIE, value)
                 .httpOnly(true)

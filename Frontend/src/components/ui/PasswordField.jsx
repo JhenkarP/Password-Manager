@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Lock, Eye, EyeOff } from "lucide-react";
 import { useTheme } from "../../context/ThemeContext";
 
+/** Password field with a label and a button to show or hide what is typed. */
 export default function PasswordField({
   id = "password",
   label = "Password",

@@ -18,6 +18,7 @@ import SettingsPage from "./pages/SettingsPage";
 import PasswordGeneratorPage from "./pages/PasswordGeneratorPage";
 import AdminPage from "./pages/AdminPage";
 
+/** Guards a group of routes: waits for the session check, sends signed-out users to login, and non-admins away from admin pages. */
 function Protected({ adminOnly = false }) {
   const { user, loading } = useAuth();
   const location = useLocation();
@@ -36,6 +37,7 @@ function Protected({ adminOnly = false }) {
   return <Outlet />;
 }
 
+/** Renders a page, shows its welcome message, and remembers the last page visited so a reload returns to it. */
 function RouteWithToast({ element: Element, pageName, ...rest }) {
   const { show } = useToast();
   const { user } = useAuth();
@@ -61,6 +63,7 @@ function RouteWithToast({ element: Element, pageName, ...rest }) {
   return <Element {...rest} />;
 }
 
+/** Maps each URL to its page: public login and register, signed-in pages, and the admin-only page. */
 export default function AppRoutes() {
   return (
     <Routes>

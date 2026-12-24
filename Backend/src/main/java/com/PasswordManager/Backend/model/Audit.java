@@ -12,6 +12,7 @@ import jakarta.persistence.MappedSuperclass;
 import lombok.Getter;
 import lombok.Setter;
 
+/** Adds created-at and updated-at times that are filled in automatically when a row is saved. */
 @MappedSuperclass
 @EntityListeners(AuditingEntityListener.class)
 @Getter

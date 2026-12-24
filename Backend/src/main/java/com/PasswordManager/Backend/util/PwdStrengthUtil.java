@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 
+/** Rates the strength of saved passwords and suggests improvements. */
 public final class PwdStrengthUtil {
 
     private static final Zxcvbn ZX = new Zxcvbn();
@@ -16,6 +17,7 @@ public final class PwdStrengthUtil {
     private static final Pattern DIGIT = Pattern.compile("\\d");
     private static final Pattern SYMBOL = Pattern.compile("[^A-Za-z0-9]");
 
+    /** Scores a password and returns its strength score, estimated crack time and tips to improve it. */
     public static List<String> analyze(String password) {
         Strength s = ZX.measure(password);
         List<String> out = new ArrayList<>();
@@ -53,6 +55,7 @@ public final class PwdStrengthUtil {
         return out.stream().distinct().toList();
     }
 
+    /** Not meant to be created: this class only has static methods. */
     private PwdStrengthUtil() {
     }
 }

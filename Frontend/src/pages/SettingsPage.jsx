@@ -34,6 +34,7 @@ const formats = [
 
 
 
+/** Account settings: theme, username, password, passkeys, notifications, and the live clock. */
 export default function SettingsPage() {
 
   const { theme, choose }  = useTheme();
@@ -58,6 +59,7 @@ export default function SettingsPage() {
   const [time, setTime]         = useState("");
 
   useEffect(() => {
+    /** Updates the displayed time using the chosen time zone and format. */
     const tick = () => {
       const zone = zones[tzIndex].id;
       const opts = formats[fmtIndex].opts;
@@ -69,6 +71,7 @@ export default function SettingsPage() {
   }, [tzIndex, fmtIndex]);
 
  
+  /** Turns notifications on or off and confirms when they are turned on. */
   const toggleNotifications = () => {
     const next = !enabled;
     setEnabled(next);
@@ -92,6 +95,7 @@ export default function SettingsPage() {
   const [aboutOpen, setAboutOpen] = useState(false);
 
   
+  /** Builds a readable error message from a failed request, including its status code when there is one. */
   const parseError = (err, fallback = "Error") => {
     const status  = err?.response?.status;
     const data    = err?.response?.data;
@@ -107,6 +111,7 @@ export default function SettingsPage() {
   };
 
   
+  /** Changes the username and shows whether it worked. */
   const patchUsername = async () => {
     try {
       const res    = await changeUsername(newUsername.trim());
@@ -131,6 +136,7 @@ export default function SettingsPage() {
   };
 
 
+  /** Changes the password, then signs the user out because the server ended all their sessions. */
   const patchPassword = async () => {
     if (pwd.password !== pwd.confirm) {
       setPMsg({ ok:false, text:"Passwords do not match" });
@@ -148,9 +154,13 @@ export default function SettingsPage() {
   };
 
 
+  /** Asks the user to confirm saving the new username. */
   const askUsernameSave = e => { e.preventDefault(); setConfirm("username"); };
+  /** Asks the user to confirm saving the new password. */
   const askPasswordSave = e => { e.preventDefault(); setConfirm("password"); };
+  /** Closes the confirmation without saving. */
   const closeConfirm    = () => setConfirm(null);
+  /** Saves whichever change the user confirmed, then closes the confirmation. */
   const proceedConfirm  = () => {
     confirm === "username" ? patchUsername() : patchPassword();
     setConfirm(null);

@@ -2,6 +2,7 @@
 import { Sun, Moon, Bell, BellOff } from "lucide-react";
 import { useTheme } from "../../context/ThemeContext";
 
+/** Switch that toggles between the light and dark theme. */
 export function ThemeSwitch() {
   const { theme, toggle } = useTheme();
   const checked = theme === "dark";
@@ -30,6 +31,7 @@ export function ThemeSwitch() {
   );
 }
 
+/** Switch that turns notifications on or off. */
 export function NotificationSwitch({ checked, onToggle }) {
   return (
     <button

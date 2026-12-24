@@ -12,6 +12,7 @@ import Toast from "../components/ui/Toast";
 const LOCAL_KEY = "sv_notify_enabled";
 const ToastContext = createContext(null);
 
+/** Keeps the notification setting and shows one toast message at a time. */
 export function ToastProvider({ children }) {
   /** toast = { id, text, type } */
   const [toast, setToast] = useState(null);
@@ -28,6 +29,7 @@ export function ToastProvider({ children }) {
   );
 
   
+  /** Shows a message for ms milliseconds. Skipped when notifications are off, unless force is true. */
   const show = useCallback(
     (msg, ms = 4000, type = "info", force = false) => {
       if (!enabled && !force) return;
@@ -50,6 +52,7 @@ export function ToastProvider({ children }) {
   );
 }
 
+/** Gives access to show(), enabled and setEnabled. Only works inside ToastProvider. */
 export const useToast = () => {
   const ctx = useContext(ToastContext);
   if (!ctx) throw new Error("useToast must be used inside <ToastProvider>");

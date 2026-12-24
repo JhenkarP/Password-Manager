@@ -51,12 +51,15 @@ public class MfaService {
     private static final String CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private static final int CODE_LENGTH = 16;
 
+    /** What the browser needs to begin creating a passkey: the request id and the creation options as JSON. */
     public record RegistrationStart(String ceremonyId, String optionsJson) {
     }
 
+    /** The saved passkey, plus recovery codes when it was the user's first passkey. */
     public record FinishedRegistration(PasskeyCredential passkey, List<String> recoveryCodes) {
     }
 
+    /** A sign-in waiting for its second step: who is signing in, the current challenge, and the attempts left. */
     private static final class PendingLogin {
         final String username;
         final AtomicInteger attemptsLeft = new AtomicInteger(MAX_SECOND_FACTOR_ATTEMPTS);
@@ -67,6 +70,7 @@ public class MfaService {
         }
     }
 
+    /** A passkey registration in progress: who started it and the options that were issued. */
     private record RegistrationCeremony(String username, PublicKeyCredentialCreationOptions options) {
     }
 
@@ -80,6 +84,7 @@ public class MfaService {
     private final ExpiringStore<RegistrationCeremony> registrations =
             new ExpiringStore<>(CEREMONY_TTL_MILLIS, MAX_PENDING, System::currentTimeMillis);
 
+    /** Receives the WebAuthn relying party and the repositories for users, passkeys and recovery codes. */
     public MfaService(
             RelyingParty relyingParty,
             UserRepository users,
@@ -91,24 +96,29 @@ public class MfaService {
         this.recoveryCodes = recoveryCodes;
     }
 
+    /** Tells whether the user has at least one passkey, which makes the second sign-in step required. */
     public boolean isEnabled(User user) {
         return passkeys.countByUser(user) > 0;
     }
 
+    /** Lists the user's passkeys, oldest first. */
     public List<PasskeyCredential> list(User user) {
         return passkeys.findByUserOrderByCreatedAtAsc(user);
     }
 
+    /** Counts the user's recovery codes that have not been used yet. */
     public long remainingRecoveryCodes(User user) {
         return recoveryCodes.countByUserAndUsedAtIsNull(user);
     }
 
     // ----- sign-in with a second factor -----
 
+    /** Starts the second sign-in step after a correct password and returns the short-lived token that tracks it. */
     public String startLogin(User user) {
         return pendingLogins.put(new PendingLogin(user.getUsername()));
     }
 
+    /** Creates a fresh passkey challenge for a pending sign-in and returns it as JSON for the browser. */
     public String loginOptions(String mfaToken) {
         PendingLogin pending = pending(mfaToken);
         AssertionRequest request = relyingParty.startAssertion(StartAssertionOptions.builder()
@@ -123,6 +133,7 @@ public class MfaService {
         }
     }
 
+    /** Verifies the browser's signed passkey answer and returns the user. Each token allows only 5 attempts. */
     @Transactional
     public User finishPasskeyLogin(String mfaToken, String credentialJson) {
         PendingLogin pending = pending(mfaToken);
@@ -155,6 +166,7 @@ public class MfaService {
         }
     }
 
+    /** Accepts one unused recovery code in place of a passkey and marks it used. */
     @Transactional
     public User finishRecoveryLogin(String mfaToken, String rawCode) {
         PendingLogin pending = pending(mfaToken);
@@ -173,6 +185,7 @@ public class MfaService {
 
     // ----- managing passkeys -----
 
+    /** Begins adding a passkey and returns the options the browser needs to create it. */
     @Transactional
     public RegistrationStart startRegistration(User user) {
         if (user.getWebauthnUserHandle() == null) {
@@ -202,6 +215,7 @@ public class MfaService {
         }
     }
 
+    /** Verifies and saves the new passkey. The first one also creates the user's recovery codes. */
     @Transactional
     public FinishedRegistration finishRegistration(
             User user, String ceremonyId, String credentialJson, String nickname) {
@@ -235,6 +249,7 @@ public class MfaService {
         }
     }
 
+    /** Removes one passkey. Removing the last one also deletes the recovery codes. */
     @Transactional
     public void removePasskey(User user, Long passkeyId) {
         PasskeyCredential passkey = passkeys.findByIdAndUser(passkeyId, user)
@@ -274,11 +289,13 @@ public class MfaService {
 
     // ----- helpers -----
 
+    /** Finds the pending sign-in for a token or fails if it expired or never existed. */
     private PendingLogin pending(String mfaToken) {
         return pendingLogins.peek(mfaToken)
                 .orElseThrow(() -> new MfaException("Your sign-in expired. Please start again."));
     }
 
+    /** Uses up one attempt for the token and fails once all 5 are spent. Returns how many remain. */
     private int consumeAttempt(String mfaToken, PendingLogin pending) {
         int left = pending.attemptsLeft.decrementAndGet();
         if (left < 0) {
@@ -288,6 +305,7 @@ public class MfaService {
         return left;
     }
 
+    /** Builds the failure to report and discards the pending sign-in once no attempts are left. */
     private MfaException failed(String mfaToken, PendingLogin pending, int attemptsLeft, String message) {
         if (attemptsLeft <= 0) {
             pendingLogins.remove(mfaToken);
@@ -295,6 +313,7 @@ public class MfaService {
         return new MfaException(message, pending.username);
     }
 
+    /** Generates one random 16-character recovery code from an alphabet without look-alike characters. */
     private String newRecoveryCode() {
         StringBuilder code = new StringBuilder(CODE_LENGTH);
         for (int i = 0; i < CODE_LENGTH; i++) {
@@ -303,15 +322,18 @@ public class MfaService {
         return code.toString();
     }
 
+    /** Splits a recovery code into four groups of four characters so it is easier to read and type. */
     private static String format(String code) {
         return code.substring(0, 4) + "-" + code.substring(4, 8) + "-" + code.substring(8, 12) + "-"
                 + code.substring(12);
     }
 
+    /** Ignores case, dashes and spaces so a typed recovery code matches the stored one. */
     static String normalize(String rawCode) {
         return rawCode == null ? "" : rawCode.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]", "");
     }
 
+    /** Trims the passkey name, falls back to "Passkey" when empty, and limits it to 100 characters. */
     private static String cleanNickname(String nickname) {
         String trimmed = nickname == null ? "" : nickname.trim();
         if (trimmed.isEmpty()) {

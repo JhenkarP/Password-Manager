@@ -5,6 +5,7 @@ import java.util.Optional;
 
 import com.nulabinc.zxcvbn.Zxcvbn;
 
+/** Rules for new account passwords: length, no username inside, and hard to guess. */
 public final class PasswordPolicy {
 
     public static final int MIN_LENGTH = 12;
@@ -31,6 +32,7 @@ public final class PasswordPolicy {
         return Optional.empty();
     }
 
+    /** Not meant to be created: this class only has static methods. */
     private PasswordPolicy() {
     }
 }

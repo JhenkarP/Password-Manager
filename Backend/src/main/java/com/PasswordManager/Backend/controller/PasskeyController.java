@@ -37,12 +37,14 @@ import lombok.Data;
 @RequestMapping("/api/passkeys")
 public class PasskeyController {
 
+    /** Request body that carries the password used to confirm a sensitive change. */
     @Data
     public static class PasswordRequest {
         @NotBlank
         private String currentPassword;
     }
 
+    /** Request body with the registration request id, the new passkey from the browser, and its name. */
     @Data
     public static class FinishRequest {
         @NotBlank
@@ -52,7 +54,9 @@ public class PasskeyController {
         private String nickname;
     }
 
+    /** The fields of a passkey shown to its owner. */
     public record PasskeyView(Long id, String nickname, Instant createdAt, Instant lastUsedAt) {
+        /** Converts a stored passkey into the fields shown to the user. */
         static PasskeyView of(PasskeyCredential p) {
             return new PasskeyView(p.getId(), p.getNickname(), p.getCreatedAt(), p.getLastUsedAt());
         }
@@ -64,6 +68,7 @@ public class PasskeyController {
     private final LoginRateLimiter rateLimiter;
     private final ObjectMapper json;
 
+    /** Receives the services this controller uses. */
     public PasskeyController(
             MfaService mfa,
             UserService users,
@@ -77,6 +82,7 @@ public class PasskeyController {
         this.json = json;
     }
 
+    /** Lists the user's passkeys and how many unused recovery codes they have left. */
     @GetMapping
     public ResponseEntity<?> list() {
         User user = currentUser();
@@ -85,6 +91,7 @@ public class PasskeyController {
                 "recoveryCodesRemaining", mfa.remainingRecoveryCodes(user)));
     }
 
+    /** After the password is confirmed, returns the options the browser needs to create a new passkey. */
     @PostMapping("/register/options")
     public ResponseEntity<?> registrationOptions(@RequestBody @Valid PasswordRequest request)
             throws JsonProcessingException {
@@ -99,6 +106,7 @@ public class PasskeyController {
                 "options", json.readTree(start.optionsJson())));
     }
 
+    /** Verifies the new passkey the browser created and saves it. The first passkey also yields recovery codes. */
     @PostMapping("/register/verify")
     public ResponseEntity<?> registrationVerify(@RequestBody @Valid FinishRequest request) {
         User user = currentUser();
@@ -113,6 +121,7 @@ public class PasskeyController {
         }
     }
 
+    /** Removes one passkey after the password is confirmed. */
     @DeleteMapping("/{id}")
     public ResponseEntity<?> remove(@PathVariable Long id, @RequestBody @Valid PasswordRequest request) {
         User user = currentUser();
@@ -128,6 +137,7 @@ public class PasskeyController {
         }
     }
 
+    /** Replaces the user's recovery codes with new ones after the password is confirmed. */
     @PostMapping("/recovery-codes")
     public ResponseEntity<?> regenerateRecoveryCodes(@RequestBody @Valid PasswordRequest request) {
         User user = currentUser();
@@ -143,6 +153,7 @@ public class PasskeyController {
         }
     }
 
+    /** Loads the signed-in user from the security context. */
     private User currentUser() {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         return users.findByUsername(username).orElseThrow();

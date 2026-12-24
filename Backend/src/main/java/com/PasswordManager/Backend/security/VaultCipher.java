@@ -13,6 +13,7 @@ import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+/** Encrypts and decrypts saved vault passwords with AES-256-GCM using the key from VAULT_ENCRYPTION_KEY. */
 @Component
 public class VaultCipher {
 
@@ -23,6 +24,7 @@ public class VaultCipher {
     private final SecretKeySpec key;
     private final SecureRandom random = new SecureRandom();
 
+    /** Loads the encryption key and refuses to start unless it is exactly 32 bytes of Base64. */
     public VaultCipher(@Value("${VAULT_ENCRYPTION_KEY:}") String encodedKey) {
         byte[] decoded;
         try {
@@ -36,6 +38,7 @@ public class VaultCipher {
         key = new SecretKeySpec(decoded, "AES");
     }
 
+    /** Encrypts a password with a fresh random nonce and returns it as a versioned text value. */
     public String encrypt(String password) {
         byte[] nonce = new byte[NONCE_BYTES];
         random.nextBytes(nonce);
@@ -51,6 +54,7 @@ public class VaultCipher {
         }
     }
 
+    /** Decrypts a stored value. Fails if the value was changed or encrypted with a different key. */
     public String decrypt(String stored) {
         if (!stored.startsWith(PREFIX)) {
             throw new IllegalStateException("Unrecognized vault password format");
@@ -70,6 +74,7 @@ public class VaultCipher {
         }
     }
 
+    /** Creates a ready-to-use AES-GCM cipher for the given mode and nonce. */
     private Cipher cipher(int mode, byte[] nonce) throws GeneralSecurityException {
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(mode, key, new GCMParameterSpec(TAG_BITS, nonce));

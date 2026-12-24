@@ -19,14 +19,17 @@ import {
 import { getPasskey, passkeyErrorMessage } from "../services/webauthn";
 
 const AuthContext = createContext(null);
+/** Gives access to the signed-in user and the login, register and logout actions. */
 export const useAuth = () => useContext(AuthContext);
 
+/** Keeps track of the signed-in user and provides login, register and logout to the rest of the app. */
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
   const location = useLocation();
 
+  // When the page loads, restore a previous session by exchanging the refresh cookie for a new access token.
   useEffect(() => {
     const loggedInUser = localStorage.getItem("loggedInUser");
     const username = localStorage.getItem("username");
@@ -59,6 +62,7 @@ export function AuthProvider({ children }) {
     })();
   }, [navigate, location.pathname]);
 
+  /** Stores the access token, remembers the username, and loads the user's role to finish signing in. */
   const startSession = async (token, username) => {
     setAuth(token);
 
@@ -69,6 +73,7 @@ export function AuthProvider({ children }) {
     setUser({ username, role, isAdmin: role === "ROLE_ADMIN" });
   };
 
+  /** Builds a failed result, with a "too many attempts" message when the server rate limited the request. */
   const failure = (err, fallback) => ({
     success: false,
     message:
@@ -77,6 +82,7 @@ export function AuthProvider({ children }) {
         : fallback,
   });
 
+  /** Checks the password. Signs in, or reports that a passkey (second step) is needed. */
   const login = async (username, password) => {
     try {
       const res = await loginRequest(username, password);
@@ -93,6 +99,7 @@ export function AuthProvider({ children }) {
     }
   };
 
+  /** Second step: asks the browser for the passkey, has the server verify it, then signs in. */
   const loginWithPasskey = async (mfaToken, username) => {
     try {
       const options = await passkeyLoginOptions(mfaToken);
@@ -105,6 +112,7 @@ export function AuthProvider({ children }) {
     }
   };
 
+  /** Second step for a lost passkey: signs in with a one-time recovery code. */
   const loginWithRecoveryCode = async (mfaToken, code, username) => {
     try {
       const res = await recoveryLogin(mfaToken, code);
@@ -115,6 +123,7 @@ export function AuthProvider({ children }) {
     }
   };
 
+  /** Creates an account and reports the server's message, such as why a password was rejected. */
   const register = async (username, password) => {
     try {
       const msg = await registerRequest(username, password);
@@ -127,11 +136,12 @@ export function AuthProvider({ children }) {
     }
   };
 
+  /** Ends the session on the server, forgets the token locally, and returns to the login page. */
   const logout = async () => {
     try {
       await logoutRequest();
     } catch (e) {
-      console.warn("⚠️ Backend logout failed or already logged out");
+      console.warn("Backend logout failed or already logged out");
     }
 
     clearAuth();

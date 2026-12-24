@@ -1,6 +1,7 @@
 import { useTheme } from "../../context/ThemeContext";
 
 /**
+ * Shows a short message at the top of the screen.
  * toast = { id:number, text:string, type:"info"|"success"|"error" }
  */
 export default function Toast({ toast }) {

@@ -5,6 +5,7 @@ import { useTheme } from "../../context/ThemeContext";
 import useCopyToClipboard from "../../hooks/useCopyToClipboard";
 import StrengthBadge from "./StrengthBadge";
 
+/** Card for one saved credential: reveal and copy the password, edit, delete, and see its strength. */
 export default function CredentialCard({
   credential,
   onEdit,

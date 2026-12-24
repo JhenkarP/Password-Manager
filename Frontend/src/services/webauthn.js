@@ -1,12 +1,14 @@
 // src/services/webauthn.js
 // Converts between the JSON the server sends and the binary types the browser's passkey API needs.
 
+/** Decodes base64url text into raw bytes. */
 const toBuffer = (base64Url) => {
   const padded = base64Url + "=".repeat((4 - (base64Url.length % 4)) % 4);
   const binary = atob(padded.replace(/-/g, "+").replace(/_/g, "/"));
   return Uint8Array.from(binary, (c) => c.charCodeAt(0)).buffer;
 };
 
+/** Encodes raw bytes as base64url text. */
 const toBase64Url = (buffer) => {
   let binary = "";
   new Uint8Array(buffer).forEach((b) => {
@@ -15,9 +17,11 @@ const toBase64Url = (buffer) => {
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 };
 
+/** Turns the credential ids in a list of passkey descriptors from text into bytes. */
 const withBinaryIds = (descriptors = []) =>
   descriptors.map((d) => ({ ...d, id: toBuffer(d.id) }));
 
+/** Tells whether this browser can create and use passkeys. */
 export const passkeysSupported = () =>
   typeof window !== "undefined" &&
   !!window.PublicKeyCredential &&

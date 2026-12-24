@@ -31,6 +31,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.core.Authentication;
 
+/** Endpoints for accounts: register, sign in, refresh, sign out, and change username or password. */
 @RestController
 @RequestMapping("/api/user")
 public class UserController {
@@ -55,6 +56,10 @@ public class UserController {
     @Autowired
     private MfaService mfaService;
 
+    /**
+     * Checks the username and password. Accounts with a passkey get a second-step token instead of a session;
+     * everyone else is signed in. Failures are rate limited and repeated ones lock the account.
+     */
     @PostMapping("/login")
     public ResponseEntity<?> login(
             @RequestBody User loginUser, HttpServletRequest request, HttpServletResponse response) {
@@ -99,6 +104,7 @@ public class UserController {
         }
     }
 
+    /** Issues a new access token when the browser presents a valid refresh cookie. */
     @PostMapping("/refresh")
     public ResponseEntity<JwtResponse> refreshToken(HttpServletRequest request, HttpServletResponse response) {
         String refreshToken = null;
@@ -132,6 +138,7 @@ public class UserController {
         return ResponseEntity.ok(new JwtResponse(newAccessToken, "Bearer", 15));
     }
 
+    /** Signs the user out by dropping their refresh token and clearing the cookie. */
     @PostMapping("/logout")
     public ResponseEntity<String> logout(HttpServletRequest request, HttpServletResponse response) {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
@@ -147,6 +154,7 @@ public class UserController {
         return ResponseEntity.ok("Logged out successfully");
     }
 
+    /** Creates a regular account after checking the username is free and the password is strong enough. */
     @PostMapping("/register")
     public ResponseEntity<String> register(@RequestBody User user, HttpServletRequest request) {
         ResponseEntity<String> limited = limitedResponse("register:" + request.getRemoteAddr());
@@ -169,6 +177,7 @@ public class UserController {
         return ResponseEntity.status(HttpStatus.CREATED).body("User registered successfully");
     }
 
+    /** Returns the signed-in user's profile and saved credentials. */
     @GetMapping("/me")
     public ResponseEntity<User> getCurrentUser() {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
@@ -177,6 +186,7 @@ public class UserController {
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).build());
     }
 
+    /** Changes the signed-in user's username if the new one is free. */
     @PatchMapping("/username")
     public ResponseEntity<?> changeUsername(@RequestBody @Valid ChangeUsername req) {
         String currentUser = SecurityContextHolder.getContext().getAuthentication().getName();
@@ -185,6 +195,7 @@ public class UserController {
                 : ResponseEntity.status(HttpStatus.CONFLICT).body("Username already taken");
     }
 
+    /** Changes the signed-in user's password after checking the current one, and ends all their sessions. */
     @PatchMapping("/password")
     public ResponseEntity<?> changePassword(@RequestBody @Valid ChangePassword req, HttpServletResponse response) {
         String currentUser = SecurityContextHolder.getContext().getAuthentication().getName();
@@ -204,11 +215,13 @@ public class UserController {
         return ResponseEntity.ok("Password changed");
     }
 
+    /** Simple endpoint that confirms the API is reachable. */
     @GetMapping("/hello")
     public ResponseEntity<String> hello() {
         return ResponseEntity.ok("Hello");
     }
 
+    /** Returns a 429 response when the caller has made too many attempts, or null when the attempt is allowed. */
     private ResponseEntity<String> limitedResponse(String key) {
         if (rateLimiter.tryAcquire(key)) {
             return null;

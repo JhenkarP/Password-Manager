@@ -2,6 +2,7 @@
 import { useState } from "react";
 import Sidebar from "./Sidebar";
 
+/** Page frame for screens that show the sidebar next to their content. */
 export default function SidebarLayout({ children }) {
   const [active, setActive] = useState("credentials");
 

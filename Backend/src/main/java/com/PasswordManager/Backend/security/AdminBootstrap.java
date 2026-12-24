@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 import com.PasswordManager.Backend.model.User;
 import com.PasswordManager.Backend.repository.UserRepository;
 
+/** On startup, creates or recovers the administrator account from the ADMIN_* settings. */
 @Component
 public class AdminBootstrap implements CommandLineRunner {
 
@@ -27,6 +28,7 @@ public class AdminBootstrap implements CommandLineRunner {
     private final String password;
     private final boolean reset;
 
+    /** Receives the user repository, password encoder, passkey service and the administrator settings. */
     public AdminBootstrap(
             UserRepository users,
             BCryptPasswordEncoder encoder,
@@ -42,6 +44,10 @@ public class AdminBootstrap implements CommandLineRunner {
         this.reset = reset;
     }
 
+    /**
+     * Applies the configured administrator, then refuses to start if any administrator still has the retired
+     * default password. Logs a warning when no administrator exists.
+     */
     @Override
     public void run(String... args) {
         if (!username.isEmpty() && !password.isEmpty()) {
@@ -62,6 +68,7 @@ public class AdminBootstrap implements CommandLineRunner {
         }
     }
 
+    /** Creates the configured administrator, or resets their password and passkeys when a reset is requested. */
     private void applyConfiguredAdmin() {
         if (password.length() < MIN_PASSWORD_LENGTH || RETIRED_DEFAULT_PASSWORD.equals(password)) {
             throw new IllegalStateException("ADMIN_PASSWORD must be at least " + MIN_PASSWORD_LENGTH + " characters");

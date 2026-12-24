@@ -7,15 +7,18 @@ import org.flywaydb.core.api.migration.BaseJavaMigration;
 import org.flywaydb.core.api.migration.Context;
 import org.springframework.stereotype.Component;
 
+/** One-time migration that encrypts the plaintext passwords an older version stored. */
 @Component
 public class V1__Encrypt_vault_passwords extends BaseJavaMigration {
 
     private final VaultCipher cipher;
 
+    /** Receives the cipher used to encrypt each password. */
     public V1__Encrypt_vault_passwords(VaultCipher cipher) {
         this.cipher = cipher;
     }
 
+    /** Widens the password column and encrypts every existing password in place. */
     @Override
     public void migrate(Context context) throws SQLException {
         Connection connection = context.getConnection();

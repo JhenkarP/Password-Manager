@@ -12,6 +12,7 @@ import com.PasswordManager.Backend.security.MfaService;
 
 import jakarta.transaction.Transactional;
 
+/** Business rules for users: lookup, rename, password change and reset, session revocation, and deletion. */
 @Service
 public class UserService {
 
@@ -19,32 +20,39 @@ public class UserService {
     private final BCryptPasswordEncoder passwordEncoder;
     private final MfaService mfaService;
 
+    /** Receives the repository, password encoder and passkey service this service uses. */
     public UserService(UserRepository userRepository, BCryptPasswordEncoder passwordEncoder, MfaService mfaService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.mfaService = mfaService;
     }
 
+    /** Saves a new user or the changes made to an existing one. */
     public User save(User user) {
         return userRepository.save(user);
     }
 
+    /** Looks up a user by username. */
     public Optional<User> findByUsername(String username) {
         return userRepository.findByUsername(username);
     }
 
+    /** Looks up a user by username and loads their saved credentials along with it. */
     public Optional<User> findUserWithCredentials(String username) {
         return userRepository.findWithCredentialsByUsername(username);
     }
 
+    /** Looks up a user by id. */
     public Optional<User> findById(Long id) {
         return userRepository.findById(id);
     }
 
+    /** Returns every user, for the admin page. */
     public List<User> getAllUsers() {
         return userRepository.findAll();
     }
 
+    /** Deletes a user along with their passkeys, recovery codes and saved credentials. */
     public void deleteUserById(Long id) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("User not found"));
@@ -52,6 +60,7 @@ public class UserService {
         userRepository.delete(user);
     }
 
+    /** Renames a user. Returns false when the new username is already taken. */
     public boolean updateUsername(String currentUsername, String newUsername) {
         if (userRepository.existsByUsername(newUsername))
             return false;
@@ -62,6 +71,10 @@ public class UserService {
         return true;
     }
 
+    /**
+     * Changes a user's password after checking the current one, and signs them out everywhere.
+     * Returns false when the current password is wrong.
+     */
     public boolean updatePassword(String username, String currentRaw, String newRaw) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("User not found"));
@@ -82,11 +95,13 @@ public class UserService {
         userRepository.save(user);
     }
 
+    /** Ends every session of the user: drops the refresh token and invalidates earlier access tokens. */
     private void revokeSessions(User user) {
         user.setRefreshToken(null);
         user.setTokenIssuedAt(System.currentTimeMillis());
     }
 
+    /** Removes one saved credential from a user. Returns false when the user has no such credential. */
     @Transactional
     public boolean deleteCredentialFromUser(Long userId, Long credId) {
         User user = findById(userId)
@@ -94,14 +109,14 @@ public class UserService {
         return user.getCredentials().removeIf(c -> c.getId().equals(credId));
     }
 
-    // ✅ Get latest tokenIssuedAt (in seconds)
+    /** Returns when the user's newest session started, in epoch milliseconds, or 0 for an unknown user. */
     public Long getLatestIssuedAt(String username) {
         return userRepository.findByUsername(username)
                 .map(User::getTokenIssuedAt)
                 .orElse(0L);
     }
 
-    // ✅ Update tokenIssuedAt (usually after issuing new token)
+    /** Records when the user's newest session started; access tokens issued before it stop working. */
     public void updateTokenIssuedAt(String username, long newIssuedAt) {
         userRepository.findByUsername(username).ifPresent(user -> {
             user.setTokenIssuedAt(newIssuedAt);

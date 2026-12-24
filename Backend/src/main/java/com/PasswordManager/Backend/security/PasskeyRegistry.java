@@ -25,11 +25,13 @@ public class PasskeyRegistry implements CredentialRepository {
     private final UserRepository users;
     private final PasskeyCredentialRepository passkeys;
 
+    /** Receives the repositories used to find users and their passkeys. */
     public PasskeyRegistry(UserRepository users, PasskeyCredentialRepository passkeys) {
         this.users = users;
         this.passkeys = passkeys;
     }
 
+    /** Converts stored base64url text back into bytes. */
     static ByteArray decode(String base64Url) {
         try {
             return ByteArray.fromBase64Url(base64Url);
@@ -38,6 +40,7 @@ public class PasskeyRegistry implements CredentialRepository {
         }
     }
 
+    /** Lists the credential ids of the user's passkeys, so the browser can offer or exclude them. */
     @Override
     public Set<PublicKeyCredentialDescriptor> getCredentialIdsForUsername(String username) {
         return users.findByUsername(username)
@@ -47,6 +50,7 @@ public class PasskeyRegistry implements CredentialRepository {
                 .orElseGet(LinkedHashSet::new);
     }
 
+    /** Returns the user's stable WebAuthn user handle, if they have one yet. */
     @Override
     public Optional<ByteArray> getUserHandleForUsername(String username) {
         return users.findByUsername(username)
@@ -55,11 +59,13 @@ public class PasskeyRegistry implements CredentialRepository {
                 .map(PasskeyRegistry::decode);
     }
 
+    /** Finds the username that owns a WebAuthn user handle. */
     @Override
     public Optional<String> getUsernameForUserHandle(ByteArray userHandle) {
         return users.findByWebauthnUserHandle(userHandle.getBase64Url()).map(User::getUsername);
     }
 
+    /** Finds the passkey with this credential id, but only if it belongs to the given user handle. */
     @Override
     public Optional<RegisteredCredential> lookup(ByteArray credentialId, ByteArray userHandle) {
         return passkeys.findByCredentialId(credentialId.getBase64Url())
@@ -67,6 +73,7 @@ public class PasskeyRegistry implements CredentialRepository {
                 .map(PasskeyRegistry::toRegistered);
     }
 
+    /** Finds every passkey with this credential id, regardless of owner. */
     @Override
     public Set<RegisteredCredential> lookupAll(ByteArray credentialId) {
         return passkeys.findAllByCredentialId(credentialId.getBase64Url()).stream()
@@ -74,6 +81,7 @@ public class PasskeyRegistry implements CredentialRepository {
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
+    /** Converts a stored passkey into the form the WebAuthn library works with. */
     private static RegisteredCredential toRegistered(PasskeyCredential p) {
         return RegisteredCredential.builder()
                 .credentialId(decode(p.getCredentialId()))

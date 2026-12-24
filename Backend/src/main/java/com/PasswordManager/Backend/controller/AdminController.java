@@ -15,6 +15,7 @@ import com.PasswordManager.Backend.service.UserService;
 import com.PasswordManager.Backend.util.PasswordPolicy;
 import com.PasswordManager.Backend.util.UserUpdateRequests.ResetPassword;
 
+/** Endpoints only administrators can use: manage users, their passwords and passkeys, and their credentials. */
 @RestController
 @RequestMapping("/api/admin")
 public class AdminController {
@@ -23,12 +24,14 @@ public class AdminController {
     private final BCryptPasswordEncoder passwordEncoder;
     private final MfaService mfaService;
 
+    /** Receives the services this controller uses. */
     public AdminController(UserService userService, BCryptPasswordEncoder passwordEncoder, MfaService mfaService) {
         this.userService = userService;
         this.passwordEncoder = passwordEncoder;
         this.mfaService = mfaService;
     }
 
+    /** Lists every user with their credentials and whether they use a passkey. */
     @GetMapping("/users")
     public ResponseEntity<List<User>> getAllUsersWithCredentials() {
         List<User> users = userService.getAllUsers();
@@ -36,6 +39,7 @@ public class AdminController {
         return ResponseEntity.ok(users);
     }
 
+    /** Removes a regular user's passkeys and recovery codes, for someone who lost every device. */
     @DeleteMapping("/users/{id}/passkeys")
     public ResponseEntity<String> resetUserPasskeys(@PathVariable Long id) {
         Optional<User> target = userService.findById(id);
@@ -50,6 +54,7 @@ public class AdminController {
         return ResponseEntity.ok("Passkeys and recovery codes removed.");
     }
 
+    /** Creates a regular user account after checking the username is free and the password is strong enough. */
     @PostMapping("/add-user")
     public ResponseEntity<?> createUser(@RequestBody User user) {
         if (user.getUsername() == null || user.getUsername().isBlank()) {
@@ -68,6 +73,7 @@ public class AdminController {
         return new ResponseEntity<>(savedUser, HttpStatus.CREATED);
     }
 
+    /** Sets a new password for a regular user and signs them out everywhere. Administrators are not allowed. */
     @PatchMapping("/users/{id}/password")
     public ResponseEntity<String> resetUserPassword(
             @PathVariable Long id, @RequestBody @Valid ResetPassword request) {
@@ -87,6 +93,7 @@ public class AdminController {
         return ResponseEntity.ok("Password reset. The user was signed out everywhere.");
     }
 
+    /** Deletes a user and everything stored for them. */
     @DeleteMapping("/delete-user/{id}")
     public ResponseEntity<String> deleteUser(@PathVariable Long id) {
         userService.deleteUserById(id);
@@ -94,6 +101,7 @@ public class AdminController {
 
     }
 
+    /** Deletes one saved credential that belongs to the given user. */
     @DeleteMapping("/delete-credential/{userId}/{credId}")
     public ResponseEntity<String> deleteCredentialFromUser(
             @PathVariable Long userId,

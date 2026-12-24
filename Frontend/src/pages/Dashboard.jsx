@@ -12,6 +12,7 @@ import InputField from "../components/ui/InputField";
 
 import * as credSvc from "../services/credentialService";
 
+/** The user's saved credentials: search, add, edit, delete, and a strength overview of all passwords. */
 export default function Dashboard() {
   const { choose } = useTheme();
 
@@ -36,6 +37,7 @@ export default function Dashboard() {
     })();
   }, []);
 
+  /** Saves the form as a new credential, or as changes to the one being edited, and highlights it briefly. */
   const save = async (obj) => {
     let saved;
     if (edit) {
@@ -53,8 +55,11 @@ export default function Dashboard() {
     setEdit(null);
   };
 
+  /** Asks the user to confirm deleting a credential. */
   const confirmDel = (id) => setDeleteId(id);
+  /** Closes the delete confirmation without deleting. */
   const cancelDel = () => setDeleteId(null);
+  /** Deletes the credential chosen in the confirmation. */
   const proceedDel = async () => {
     try {
       await credSvc.deleteOne(deleteId);
@@ -73,6 +78,7 @@ export default function Dashboard() {
         )
       : [];
 
+  /** Returns the percentage of credentials at each strength level, from very weak to very strong. */
   const buckets = () => {
     const count = [0, 0, 0, 0, 0];
     credentials.forEach((c) => {

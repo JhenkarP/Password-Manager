@@ -11,6 +11,7 @@ import InputField from "../components/ui/InputField";
 import PasswordField from "../components/ui/PasswordField";
 import Button from "../components/ui/Button";
 
+/** Page for creating a new account. Shows the server's message, for example why a password was rejected. */
 export default function Register() {
   const { register } = useAuth();
   const { theme, choose } = useTheme();       // ← choose from context
@@ -19,8 +20,10 @@ export default function Register() {
   const [form, setForm] = useState({ username: "", password: "" });
   const [stat, setStat] = useState({ loading: false, message: "", error: false });
 
+  /** Updates one field of the registration form. */
   const handleChange = (key, val) => setForm((p) => ({ ...p, [key]: val }));
 
+  /** Creates the account and opens the login page when it succeeds. */
   const submit = async (e) => {
     e.preventDefault();
     setStat({ loading: true, message: "", error: false });

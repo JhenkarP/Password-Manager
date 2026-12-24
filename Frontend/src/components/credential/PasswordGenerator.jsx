@@ -5,9 +5,11 @@ import { useTheme } from "../../context/ThemeContext";
 import { useToast } from "../../context/ToastContext";
 import { generatePassword, MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH } from "./generatePassword";
 
+/** Password generator panel: choose length and character types, generate a password, and copy it. */
 export default function PasswordGenerator() {
   const { theme }   = useTheme();
   const { show }    = useToast();
+  /** Returns the first value in the light theme and the second in the dark theme. */
   const choose      = (l, d) => (theme === "dark" ? d : l);
 
   const [length, setLength]     = useState(16);
@@ -22,6 +24,7 @@ export default function PasswordGenerator() {
   const grad = "bg-gradient-to-r from-red-500 to-blue-600 hover:from-red-600 hover:to-blue-700";
   const canGenerate = Object.values(opts).some(Boolean);
 
+  /** Creates a new password from the chosen options and shows a "Generated" notice. */
   function generate() {
     try {
       setPwd(generatePassword(length, opts));
@@ -32,11 +35,13 @@ export default function PasswordGenerator() {
     flash("generated");
   }
 
+  /** Shows the "Copied" or "Generated" notice for 1.5 seconds. */
   const flash = (kind) => {
     kind === "copied" ? setCopied(true) : setGenerated(true);
     setTimeout(() => (kind === "copied" ? setCopied(false) : setGenerated(false)), 1500);
   };
 
+  /** Copies the generated password to the clipboard. */
   const copy = async () => {
     if (!pwd) return;
     try {
@@ -47,6 +52,7 @@ export default function PasswordGenerator() {
     }
   };
 
+  /** Turns one character type on or off. */
   const toggle = (k) => setOpts({ ...opts, [k]: !opts[k] });
 
   /* --------------------------------------------------------- */

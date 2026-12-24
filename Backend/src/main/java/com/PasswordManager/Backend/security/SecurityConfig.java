@@ -1,11 +1,8 @@
 package com.PasswordManager.Backend.security;
 
-import com.PasswordManager.Backend.model.User;
-import com.PasswordManager.Backend.repository.UserRepository;
 import com.PasswordManager.Backend.service.UserService;
 import com.PasswordManager.Backend.util.JwtUtil;
 
-import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
@@ -31,17 +28,14 @@ import java.util.List;
 public class SecurityConfig {
 
     private final MyUserDetailsService userDetailsService;
-    private final UserRepository userRepository;
     private final JwtUtil jwtUtil;
     private final UserService userService;
 
     public SecurityConfig(
             MyUserDetailsService userDetailsService,
-            UserRepository userRepository,
             JwtUtil jwtUtil,
             @Lazy UserService userService) {
         this.userDetailsService = userDetailsService;
-        this.userRepository = userRepository;
         this.jwtUtil = jwtUtil;
         this.userService = userService;
     }
@@ -101,19 +95,5 @@ public class SecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
         return source;
-    }
-
-    @Bean
-    public CommandLineRunner createAdmin() {
-        return args -> {
-            String adminUsername = "admin";
-            if (userRepository.findByUsername(adminUsername).isEmpty()) {
-                User admin = new User();
-                admin.setUsername(adminUsername);
-                admin.setPassword(bCryptPasswordEncoder().encode("admin123"));
-                admin.setRole("ROLE_ADMIN");
-                userRepository.save(admin);
-            }
-        };
     }
 }

@@ -2,21 +2,32 @@ package com.PasswordManager.Backend.util;
 
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import com.PasswordManager.Backend.model.User;
 
+import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.util.Date;
 
 @Component
 public class JwtUtil {
-    private static final String SECRET_KEY = "super-secret-key-which-is-long-enough-to-be-secure";
     private static final long EXPIRATION_TIME = 1000 * 60 * 15; // 15 minutes
     private static final long TOKEN_ISSUED_AT_GRACE_WINDOW_MS = 2000; // 2 seconds
+    private static final String RETIRED_DEFAULT_SECRET = "super-secret-key-which-is-long-enough-to-be-secure";
+
+    private final Key signingKey;
+
+    public JwtUtil(@Value("${JWT_SECRET:}") String secret) {
+        byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
+        if (keyBytes.length < 32 || RETIRED_DEFAULT_SECRET.equals(secret)) {
+            throw new IllegalStateException("JWT_SECRET must be a unique secret of at least 32 characters");
+        }
+        signingKey = Keys.hmacShaKeyFor(keyBytes);
+    }
 
     private Key getSigningKey() {
-        byte[] keyBytes = SECRET_KEY.getBytes();
-        return Keys.hmacShaKeyFor(keyBytes);
+        return signingKey;
     }
 
     public String generateToken(String username, String role) {

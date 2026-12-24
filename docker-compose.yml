@@ -11,9 +11,13 @@ services:
       SPRING_PROFILES_ACTIVE: dev
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/passwordmanagerdb
       SPRING_DATASOURCE_USERNAME: admin
-      SPRING_DATASOURCE_PASSWORD: admin123
-      VAULT_ENCRYPTION_KEY: "${VAULT_ENCRYPTION_KEY:?Set VAULT_ENCRYPTION_KEY before starting the vault}"
+      SPRING_DATASOURCE_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
+      VAULT_ENCRYPTION_KEY: "${VAULT_ENCRYPTION_KEY:?Set VAULT_ENCRYPTION_KEY in .env}"
       VAULT_MIGRATE_LEGACY: "${VAULT_MIGRATE_LEGACY:-false}"
+      JWT_SECRET: "${JWT_SECRET:?Set JWT_SECRET in .env}"
+      ADMIN_USERNAME: "${ADMIN_USERNAME:-}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:-}"
+      ADMIN_RESET_PASSWORD: "${ADMIN_RESET_PASSWORD:-false}"
     depends_on:
       db:
         condition: service_healthy
@@ -27,7 +31,7 @@ services:
     environment:
       POSTGRES_DB: passwordmanagerdb
       POSTGRES_USER: admin
-      POSTGRES_PASSWORD: admin123
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
     ports:
       - "127.0.0.1:5432:5432"
     healthcheck:

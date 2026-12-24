@@ -32,6 +32,7 @@ class BackendApplicationTests {
     @DynamicPropertySource
     static void settings(DynamicPropertyRegistry props) {
         props.add("VAULT_ENCRYPTION_KEY", () -> Base64.getEncoder().encodeToString(new byte[32]));
+        props.add("JWT_SECRET", () -> "test-only-signing-key-0123456789abcdef");
         if (!Boolean.getBoolean("vault.test.postgres")) {
             props.add("spring.datasource.url",
                     () -> "jdbc:h2:mem:vault;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1");

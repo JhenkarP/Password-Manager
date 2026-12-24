@@ -1,3 +1,34 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.local
+
+# Local databases, backups, and exports
 data/
 Backend/data
-.env
+*.mv.db
+*.trace.db
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+*.bak
+backup*
+*-backup*
+vault-export*
+
+# Keys and certificates
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+
+# Logs
+*.log
+
+# Build output and dependencies
+target/
+node_modules/
+dist/

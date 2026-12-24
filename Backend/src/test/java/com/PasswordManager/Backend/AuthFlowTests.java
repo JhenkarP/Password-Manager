@@ -5,7 +5,6 @@ import com.PasswordManager.Backend.repository.UserRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
 import jakarta.servlet.http.Cookie;
 import java.nio.charset.StandardCharsets;
@@ -150,10 +149,10 @@ class AuthFlowTests {
 
     @Test
     void invalidAndExpiredTokensAreUnauthorizedNotServerErrors() throws Exception {
-        String expired = Jwts.builder().setSubject("someone")
-                .setIssuedAt(new Date(System.currentTimeMillis() - 120_000))
-                .setExpiration(new Date(System.currentTimeMillis() - 60_000))
-                .signWith(Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8)), SignatureAlgorithm.HS256)
+        String expired = Jwts.builder().subject("someone")
+                .issuedAt(new Date(System.currentTimeMillis() - 120_000))
+                .expiration(new Date(System.currentTimeMillis() - 60_000))
+                .signWith(Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8)), Jwts.SIG.HS256)
                 .compact();
 
         for (String bearer : new String[] { expired, "not-a-token" }) {

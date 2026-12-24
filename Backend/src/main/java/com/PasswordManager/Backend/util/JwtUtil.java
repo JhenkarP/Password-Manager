@@ -7,8 +7,8 @@ import org.springframework.stereotype.Component;
 import com.PasswordManager.Backend.model.User;
 
 import java.nio.charset.StandardCharsets;
-import java.security.Key;
 import java.util.Date;
+import javax.crypto.SecretKey;
 
 @Component
 public class JwtUtil {
@@ -16,7 +16,7 @@ public class JwtUtil {
     private static final long TOKEN_ISSUED_AT_GRACE_WINDOW_MS = 2000; // 2 seconds
     private static final String RETIRED_DEFAULT_SECRET = "super-secret-key-which-is-long-enough-to-be-secure";
 
-    private final Key signingKey;
+    private final SecretKey signingKey;
 
     public JwtUtil(@Value("${JWT_SECRET:}") String secret) {
         byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
@@ -24,10 +24,6 @@ public class JwtUtil {
             throw new IllegalStateException("JWT_SECRET must be a unique secret of at least 32 characters");
         }
         signingKey = Keys.hmacShaKeyFor(keyBytes);
-    }
-
-    private Key getSigningKey() {
-        return signingKey;
     }
 
     public String generateToken(String username, String role) {
@@ -39,11 +35,11 @@ public class JwtUtil {
         Date expiration = new Date(issuedAtMillis + EXPIRATION_TIME);
 
         return Jwts.builder()
-                .setSubject(username)
+                .subject(username)
                 .claim("role", role)
-                .setIssuedAt(issuedAt)
-                .setExpiration(expiration)
-                .signWith(getSigningKey(), SignatureAlgorithm.HS256)
+                .issuedAt(issuedAt)
+                .expiration(expiration)
+                .signWith(signingKey, Jwts.SIG.HS256)
                 .compact();
     }
 
@@ -94,18 +90,18 @@ public class JwtUtil {
 
     public String generateRefreshToken(String username) {
         return Jwts.builder()
-                .setSubject(username)
-                .setIssuedAt(new Date())
-                .setExpiration(new Date(System.currentTimeMillis() + 7L * 24 * 60 * 60 * 1000)) // 7 days
-                .signWith(getSigningKey(), SignatureAlgorithm.HS256)
+                .subject(username)
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + 7L * 24 * 60 * 60 * 1000)) // 7 days
+                .signWith(signingKey, Jwts.SIG.HS256)
                 .compact();
     }
 
     private Claims extractClaims(String token) {
-        return Jwts.parserBuilder()
-                .setSigningKey(getSigningKey())
+        return Jwts.parser()
+                .verifyWith(signingKey)
                 .build()
-                .parseClaimsJws(token)
-                .getBody();
+                .parseSignedClaims(token)
+                .getPayload();
     }
 }

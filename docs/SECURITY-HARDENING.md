@@ -82,18 +82,60 @@ is still a **prototype for test credentials only**; see [Remaining work](#remain
 - Rate-limit counters are in memory and reset when the backend restarts.
 - Each user has one active session; signing in on a second device signs out the first.
 
+## Dependency update
+
+Checked every dependency against its latest release and the OSV vulnerability database,
+then applied the safe updates.
+
+| Area | Before | After |
+|---|---|---|
+| Spring Boot | 3.5.3 (Tomcat 10.1.42 with 8 critical and 12 high advisories, plus Spring and Jackson advisories) | 3.5.16, with Tomcat 10.1.63, Jackson 2.21.10 and the PostgreSQL driver 42.7.15 pinned in `pom.xml` |
+| JWT library (jjwt) | 0.11.5, using deprecated methods | 0.13.0, code ported to the current API with the same behavior |
+| Password strength (zxcvbn) | 1.4.0 | 1.9.0 |
+| Frontend packages | 23 vulnerable packages (4 critical, 13 high) | 0 vulnerabilities; version floors raised for axios, react-router-dom, postcss and vite |
+| GitHub Actions | checkout v3, setup-java v3, upload-artifact v4 | v7, v6 and v7 |
+| Docker build images | Maven 3.9.6, full JDK at runtime | current Maven 3.9 and a smaller JRE runtime image |
+
+### Verification
+- 29 backend tests pass on the updated libraries; the frontend builds, passes its tests,
+  and `npm audit` reports 0 vulnerabilities.
+- The packaged backend was rescanned: Tomcat, Jackson, Hibernate, PostgreSQL driver,
+  Flyway, H2, Logback and the strength library have no known advisories.
+- The updated stack was run behind Caddy over HTTPS and passed the same checks as before.
+- Not tested here: Docker itself, so the Docker image changes are unverified.
+
+### Advisories that remain, and why
+- **Spring MVC, Spring Web and Spring Security (6.2.19 / 6.5.11):** the fixes exist only
+  in Spring 7, which needs Spring Boot 4. The reported problems concern server-sent
+  events, XSLT views, the Jetty reactive adapter, an expression-based request matcher
+  and error-message escaping; this app uses none of those. One moderate advisory
+  (non-constant-time comparison of security-sensitive values) is not mitigated.
+- **jjwt 0.13.0 (JWE decompression memory exhaustion):** no fixed release exists. The app
+  only reads signed tokens and never configures decryption, so it does not accept
+  encrypted tokens.
+
+### Not changed on purpose
+- **Major frontend upgrades:** vite 8, eslint 10, lucide-react 1.x, the React plugin 6.x
+  and the React hooks lint plugin 7. They are optional and can change behavior.
+- **PostgreSQL 15 image:** still supported, but moving to a newer major version needs a
+  dump and restore of the data volume, so it should be planned separately.
+- **Backend container user:** the container still runs as root; running it as a
+  non-root user is a worthwhile hardening step.
+
 ## Remaining work
 
-1. **Git history:** earlier commits still contain a retired signing key, default
+1. **Spring Boot 4 migration:** needed to clear the last Spring advisories. It is a major
+   upgrade (Spring Framework 7, Spring Security 7) and should be its own step.
+2. **Git history:** earlier commits still contain a retired signing key, default
    credentials, and old local database files. Treat anything that used them as exposed
    and rotate it. Cleaning history means rewriting it and cannot undo past downloads.
-2. **Phase 2, Step B:** passkeys (WebAuthn) as multi-factor authentication, with
+3. **Phase 2, Step B:** passkeys (WebAuthn) as multi-factor authentication, with
    recovery.
-3. **Phase 3, vault design:** admins limited to metadata, client-side encryption, named
+4. **Phase 3, vault design:** admins limited to metadata, client-side encryption, named
    and shared vaults, auto-lock, audit events that never record secret values, and key
    rotation.
-4. **Phase 4, quality:** security tests in CI, dependency and secret scanning, and
+5. **Phase 4, quality:** security tests in CI, dependency and secret scanning, and
    fixing existing lint errors.
-5. **Known limits today:** server-managed encryption does not protect against a
+6. **Known limits today:** server-managed encryption does not protect against a
    compromised backend, and administrators can still view vault passwords through the
    admin API.
